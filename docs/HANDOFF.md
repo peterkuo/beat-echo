@@ -42,3 +42,9 @@ node tools/preview.mjs
 
 - `en`、`zh-TW`、`zh-CN` 具完整遊戲 UI 翻譯，其餘 15 語系之模板說明與主按鈕已在地化，部分進階遊戲提示暫以英文補齊（待後續迭代擴充）。
 - 下一步：實機觸控延遲與音色微調、待 `webApps` 公開清單同步收錄。
+
+## 補推與公開上架紀錄（2026-12-26）
+- **GitHub 儲存庫**：[peterkuo/beat-echo](https://github.com/peterkuo/beat-echo)（public，`main`）
+- **正式網址 / Pages**：[https://peterkuo.github.io/beat-echo/](https://peterkuo.github.io/beat-echo/)（`main` / `/` 已啟用）
+- **交付版本**：`v001`（程式提交 `f2198c7704aab4c2476eff054ca3e25aff3f00a2`，純交接紀錄不升版）
+- **公開目錄佇列**：已投遞進 `webapp-kit` `directory-queue`，待全批補推完成後合批同步至 `webApps`。
