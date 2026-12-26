@@ -98,7 +98,11 @@ const messages = {
     "lvl7": "Triplet Shuffle",
     "lvl8": "Neo-Soul Swing",
     "lvl9": "Two-Bar Break",
-    "lvl10": "Break Finale"
+    "lvl10": "Break Finale",
+    "phaseReplay": "Replaying demo…",
+    "btnTest": "Test",
+    "resetConfirm": "Tap again to confirm",
+    "windowHint": "Perfect ±25ms · Good ±60ms"
   },
   "zh-TW": {
     "name": "繁體中文",
@@ -197,7 +201,11 @@ const messages = {
     "lvl7": "三連音搖擺",
     "lvl8": "靈魂切分",
     "lvl9": "雙小節過門",
-    "lvl10": "終極複合"
+    "lvl10": "終極複合",
+    "phaseReplay": "重聽示範中…",
+    "btnTest": "試打",
+    "resetConfirm": "再按一次確定清除",
+    "windowHint": "完美 ±25ms · 良好 ±60ms"
   },
   "zh-CN": {
     "name": "简体中文",
@@ -296,7 +304,11 @@ const messages = {
     "lvl7": "三连音摇摆",
     "lvl8": "灵魂切分",
     "lvl9": "双小节过门",
-    "lvl10": "终极复合"
+    "lvl10": "终极复合",
+    "phaseReplay": "重听示范中…",
+    "btnTest": "试打",
+    "resetConfirm": "再按一次确认清除",
+    "windowHint": "完美 ±25ms · 良好 ±60ms"
   },
   "ja": {
     "name": "日本語",
@@ -395,7 +407,11 @@ const messages = {
     "lvl7": "Triplet Shuffle",
     "lvl8": "Neo-Soul Swing",
     "lvl9": "Two-Bar Break",
-    "lvl10": "Break Finale"
+    "lvl10": "Break Finale",
+    "phaseReplay": "デモ再生中…",
+    "btnTest": "試打",
+    "resetConfirm": "もう一度押して確定",
+    "windowHint": "Perfect ±25ms · Good ±60ms"
   },
   "ko": {
     "name": "한국어",
@@ -494,7 +510,11 @@ const messages = {
     "lvl7": "Triplet Shuffle",
     "lvl8": "Neo-Soul Swing",
     "lvl9": "Two-Bar Break",
-    "lvl10": "Break Finale"
+    "lvl10": "Break Finale",
+    "phaseReplay": "데모 재생 중…",
+    "btnTest": "연습",
+    "resetConfirm": "다시 눌러 초기화 확인",
+    "windowHint": "Perfect ±25ms · Good ±60ms"
   },
   "es": {
     "name": "Español",
@@ -593,7 +613,11 @@ const messages = {
     "lvl7": "Triplet Shuffle",
     "lvl8": "Neo-Soul Swing",
     "lvl9": "Two-Bar Break",
-    "lvl10": "Break Finale"
+    "lvl10": "Break Finale",
+    "phaseReplay": "Repitiendo demo…",
+    "btnTest": "Probar",
+    "resetConfirm": "Toca otra vez para confirmar",
+    "windowHint": "Perfect ±25ms · Good ±60ms"
   },
   "pt": {
     "name": "Português",
@@ -692,7 +716,11 @@ const messages = {
     "lvl7": "Triplet Shuffle",
     "lvl8": "Neo-Soul Swing",
     "lvl9": "Two-Bar Break",
-    "lvl10": "Break Finale"
+    "lvl10": "Break Finale",
+    "phaseReplay": "Reproduzindo demo…",
+    "btnTest": "Testar",
+    "resetConfirm": "Toque novamente para confirmar",
+    "windowHint": "Perfect ±25ms · Good ±60ms"
   },
   "fr": {
     "name": "Français",
@@ -791,7 +819,11 @@ const messages = {
     "lvl7": "Triplet Shuffle",
     "lvl8": "Neo-Soul Swing",
     "lvl9": "Two-Bar Break",
-    "lvl10": "Break Finale"
+    "lvl10": "Break Finale",
+    "phaseReplay": "Réécoute de la démo…",
+    "btnTest": "Tester",
+    "resetConfirm": "Appuyez encore pour confirmer",
+    "windowHint": "Perfect ±25ms · Good ±60ms"
   },
   "de": {
     "name": "Deutsch",
@@ -890,7 +922,11 @@ const messages = {
     "lvl7": "Triplet Shuffle",
     "lvl8": "Neo-Soul Swing",
     "lvl9": "Two-Bar Break",
-    "lvl10": "Break Finale"
+    "lvl10": "Break Finale",
+    "phaseReplay": "Demo wird wiederholt…",
+    "btnTest": "Testen",
+    "resetConfirm": "Zum Bestätigen erneut tippen",
+    "windowHint": "Perfect ±25ms · Good ±60ms"
   },
   "it": {
     "name": "Italiano",
@@ -989,7 +1025,11 @@ const messages = {
     "lvl7": "Triplet Shuffle",
     "lvl8": "Neo-Soul Swing",
     "lvl9": "Two-Bar Break",
-    "lvl10": "Break Finale"
+    "lvl10": "Break Finale",
+    "phaseReplay": "Riascolto demo…",
+    "btnTest": "Prova",
+    "resetConfirm": "Tocca di nuovo per confermare",
+    "windowHint": "Perfect ±25ms · Good ±60ms"
   },
   "ru": {
     "name": "Русский",
@@ -1088,7 +1128,11 @@ const messages = {
     "lvl7": "Triplet Shuffle",
     "lvl8": "Neo-Soul Swing",
     "lvl9": "Two-Bar Break",
-    "lvl10": "Break Finale"
+    "lvl10": "Break Finale",
+    "phaseReplay": "Повтор демо…",
+    "btnTest": "Тест",
+    "resetConfirm": "Нажмите ещё раз для сброса",
+    "windowHint": "Perfect ±25ms · Good ±60ms"
   },
   "tr": {
     "name": "Türkçe",
@@ -1187,7 +1231,11 @@ const messages = {
     "lvl7": "Triplet Shuffle",
     "lvl8": "Neo-Soul Swing",
     "lvl9": "Two-Bar Break",
-    "lvl10": "Break Finale"
+    "lvl10": "Break Finale",
+    "phaseReplay": "Demo tekrarlanıyor…",
+    "btnTest": "Dene",
+    "resetConfirm": "Onaylamak için tekrar dokun",
+    "windowHint": "Perfect ±25ms · Good ±60ms"
   },
   "ar": {
     "name": "العربية",
@@ -1286,7 +1334,11 @@ const messages = {
     "lvl7": "Triplet Shuffle",
     "lvl8": "Neo-Soul Swing",
     "lvl9": "Two-Bar Break",
-    "lvl10": "Break Finale"
+    "lvl10": "Break Finale",
+    "phaseReplay": "إعادة تشغيل العرض…",
+    "btnTest": "اختبار",
+    "resetConfirm": "اضغط مرة أخرى للتأكيد",
+    "windowHint": "Perfect ±25ms · Good ±60ms"
   },
   "hi": {
     "name": "हिन्दी",
@@ -1385,7 +1437,11 @@ const messages = {
     "lvl7": "Triplet Shuffle",
     "lvl8": "Neo-Soul Swing",
     "lvl9": "Two-Bar Break",
-    "lvl10": "Break Finale"
+    "lvl10": "Break Finale",
+    "phaseReplay": "डेमो फिर बज रहा है…",
+    "btnTest": "परखें",
+    "resetConfirm": "पुष्टि के लिए फिर टैप करें",
+    "windowHint": "Perfect ±25ms · Good ±60ms"
   },
   "bn": {
     "name": "বাংলা",
@@ -1484,7 +1540,11 @@ const messages = {
     "lvl7": "Triplet Shuffle",
     "lvl8": "Neo-Soul Swing",
     "lvl9": "Two-Bar Break",
-    "lvl10": "Break Finale"
+    "lvl10": "Break Finale",
+    "phaseReplay": "ডেমো আবার চলছে…",
+    "btnTest": "পরীক্ষা",
+    "resetConfirm": "নিশ্চিত করতে আবার ট্যাপ করুন",
+    "windowHint": "Perfect ±25ms · Good ±60ms"
   },
   "id": {
     "name": "Bahasa Indonesia",
@@ -1583,7 +1643,11 @@ const messages = {
     "lvl7": "Triplet Shuffle",
     "lvl8": "Neo-Soul Swing",
     "lvl9": "Two-Bar Break",
-    "lvl10": "Break Finale"
+    "lvl10": "Break Finale",
+    "phaseReplay": "Memutar ulang demo…",
+    "btnTest": "Coba",
+    "resetConfirm": "Ketuk lagi untuk konfirmasi",
+    "windowHint": "Perfect ±25ms · Good ±60ms"
   },
   "vi": {
     "name": "Tiếng Việt",
@@ -1682,7 +1746,11 @@ const messages = {
     "lvl7": "Triplet Shuffle",
     "lvl8": "Neo-Soul Swing",
     "lvl9": "Two-Bar Break",
-    "lvl10": "Break Finale"
+    "lvl10": "Break Finale",
+    "phaseReplay": "Đang phát lại mẫu…",
+    "btnTest": "Thử đánh",
+    "resetConfirm": "Chạm lần nữa để xác nhận",
+    "windowHint": "Perfect ±25ms · Good ±60ms"
   },
   "th": {
     "name": "ไทย",
@@ -1781,7 +1849,11 @@ const messages = {
     "lvl7": "Triplet Shuffle",
     "lvl8": "Neo-Soul Swing",
     "lvl9": "Two-Bar Break",
-    "lvl10": "Break Finale"
+    "lvl10": "Break Finale",
+    "phaseReplay": "กำลังเล่นตัวอย่างซ้ำ…",
+    "btnTest": "ลองตี",
+    "resetConfirm": "แตะอีกครั้งเพื่อยืนยัน",
+    "windowHint": "Perfect ±25ms · Good ±60ms"
   }
 };
 

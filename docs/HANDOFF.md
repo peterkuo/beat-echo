@@ -9,7 +9,7 @@
 
 ## 預覽編號與狀態
 
-- 目前版號：`v001`（UI 顯示 `v001 · Beta`）。
+- 目前版號：`v002`（UI 顯示 `v002 · Beta`）。
 - `offline.html` 由 `node tools/prepare-preview.mjs` 產生，內嵌 `version.js`、`locales.js`、`engine.js`、`audio.js`、`app.js`、`style.css` 與完整 MIT 授權，不含統計與更新程式。
 - 已移除 `.github/workflows/verify.yml`（本機 gh token 無 workflow scope）。
 
@@ -48,3 +48,16 @@ node tools/preview.mjs
 - **正式網址 / Pages**：[https://peterkuo.github.io/beat-echo/](https://peterkuo.github.io/beat-echo/)（`main` / `/` 已啟用）
 - **交付版本**：`v001`（程式提交 `f2198c7704aab4c2476eff054ca3e25aff3f00a2`，純交接紀錄不升版）
 - **公開目錄佇列**：已投遞進 `webapp-kit` `directory-queue`，待全批補推完成後合批同步至 `webApps`。
+
+## v002 評審團修繕紀錄（2026-12-26）
+- **依據**：`docs/REVIEW.md` 關鍵 Bug 與 Top 3 升級建議，併同落實 `R098`、`R099`、`R100`。
+- **主要修繕**：
+  1. **節奏時脈與第 1 拍早敲判定修復**：`audio.js` 改為 `unlock()` 回傳 `ctx.resume()` Promise（含 120ms 防卡死超時）並新增可即時切斷排程音的 `scheduleBus` + `stopAll()`（切關／切模式秒靜音、不中斷即時敲擊）；`app.js` 先 `await audio.unlock()` 再排程，預先錨定第 1 拍零點，讓 `countin`／`recwait` 尾端搶拍（`-130ms`／`-80ms`）不再被吞鍵並保留真實負毫秒偏移，同時讓 `#tlPlayhead` 對齊 WebAudio 時脈。
+  2. **重做重聽鍵與消除結算版面抖動**：`idle` 隱藏冗餘副鍵只留單一主按鈕；`done` 階段 `#secondaryBtn` 改為真正的「僅重聽示範（`replayDemoOnly()`）」，保留 `#tlHits` 毫秒誤差線、漏失紅叉與成績橫幅供對照；`#resultBanner` 改為常駐固定高度（待機顯示判定窗口提示、結算原位切換分數），徹底消滅 Layout Shift。
+  3. **自錄閉環、防誤觸與基準合規**：`Create` 模式隱藏無意義的 `ACC/COMBO/AVG` 空欄，微調 BPM 改以 `Engine.scaleGrooveBpm()` 等比例換算而不靜默清空，錄完後提供「試打（Test）」「試聽（Preview）」「清除（Clear）」完整閉環；`#resetProgress` 改採 3 秒兩段式確認（R099）；`#toast` 改用 `popover="manual"`（R098）；手機版保留 `#shareBtn` 文字語意、補齊 44px 熱區（R100）與 18 語系新鍵值；移除未使用的 `progress.unlocked` 寫入。
+- **測試與驗證**：
+  - `node tools/prepare-preview.mjs`：編版 `v002` 並同步重建 `offline.html`
+  - `node --test tools/verify.mjs`：19/19 通過
+  - `stability-lint.mjs beat-echo`：0 error(s), 0 warn(s)
+  - `stability-smoke.mjs beat-echo`：5/5 gates 通過
+  - 核心行為測試（第 1 拍負毫秒早敲、BPM 等比例縮放、`unlock()` Promise 與 `stopAll()`）：全數通過

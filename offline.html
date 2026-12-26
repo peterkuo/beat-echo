@@ -195,7 +195,7 @@ button:active:not(:disabled) {
 .tab {
   flex: 1 1 0;
   min-width: 0;
-  min-height: 38px;
+  min-height: 44px;
   padding: 4px 6px;
   font-size: 0.86rem;
   font-weight: 600;
@@ -225,6 +225,12 @@ button:active:not(:disabled) {
   background: var(--surface);
   border: 1px solid var(--line);
   white-space: nowrap;
+}
+
+.chip-btn.ready {
+  border-color: var(--accent);
+  background: var(--accent);
+  color: var(--surface);
 }
 
 /* Subbar */
@@ -280,10 +286,10 @@ button:active:not(:disabled) {
 }
 
 .step-btn {
-  width: 38px;
-  min-width: 38px;
-  height: 38px;
-  min-height: 38px;
+  width: 44px;
+  min-width: 44px;
+  height: 44px;
+  min-height: 44px;
   padding: 0;
   font-size: 1.25rem;
   line-height: 1;
@@ -291,8 +297,8 @@ button:active:not(:disabled) {
 }
 
 .mini-btn {
-  min-height: 36px;
-  padding: 4px 10px;
+  min-height: 44px;
+  padding: 4px 12px;
   font-size: 0.82rem;
   font-weight: 600;
 }
@@ -350,6 +356,7 @@ button:active:not(:disabled) {
 }
 
 .phase-dot[data-phase="listen"],
+.phase-dot[data-phase="replay"],
 .phase-dot[data-phase="preview"] { background: var(--snare) }
 .phase-dot[data-phase="countin"],
 .phase-dot[data-phase="recwait"] { background: var(--good) }
@@ -395,6 +402,14 @@ button:active:not(:disabled) {
   gap: 6px;
 }
 
+.diag-row.record-mode {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.diag-row.record-mode .diag-score-cell {
+  display: none;
+}
+
 .diag-cell {
   background: var(--bg);
   border: 1px solid var(--line);
@@ -436,8 +451,8 @@ button:active:not(:disabled) {
 .result-banner {
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  gap: 8px;
+  justify-content: center;
+  min-height: 42px;
   padding: 6px 10px;
   border-radius: 10px;
   background: var(--bg);
@@ -445,7 +460,26 @@ button:active:not(:disabled) {
   font-size: 0.84rem;
 }
 
-.result-banner[hidden] {
+.result-idle {
+  color: var(--muted);
+  font-size: 0.78rem;
+  font-weight: 600;
+  text-align: center;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.result-stats-wrap {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  width: 100%;
+  min-width: 0;
+}
+
+.result-stats-wrap[hidden] {
   display: none;
 }
 
@@ -514,6 +548,10 @@ button:active:not(:disabled) {
   font-size: 0.92rem;
   background: var(--surface-sunk);
   border: 1px solid var(--line);
+}
+
+.btn-compact {
+  flex: 0.85 1 0;
 }
 
 /* 3 Giant Tactile Drum Pads */
@@ -623,9 +661,12 @@ button:active:not(:disabled) {
   .pad-key { display: none }
 }
 
-/* Toast */
+/* Toast (Top Layer via popover="manual") */
 .toast {
   position: fixed;
+  inset: auto;
+  margin: 0;
+  border: 0;
   bottom: max(20px, env(safe-area-inset-bottom));
   left: 50%;
   transform: translateX(-50%);
@@ -700,6 +741,12 @@ p { margin: 0.25rem 0 0.5rem; font-size: 0.92rem; line-height: 1.5 }
 .reset-btn {
   width: 100%;
   margin-top: 6px;
+}
+
+.reset-btn.confirming {
+  background: var(--miss);
+  border-color: var(--miss);
+  color: var(--surface);
 }
 
 #offline {
@@ -796,10 +843,9 @@ pre {
 @media (max-width: 480px) {
   .topbar { gap: 6px }
   #language { min-width: 4.9rem; max-width: 6.4rem; font-size: 0.8rem }
-  .chip-btn span { display: none }
-  .chip-btn { padding: 0; width: 44px; justify-content: center }
-  .stage { padding: 12px 10px; gap: 12px }
-  .pad { min-height: clamp(176px, 31dvh, 270px) }
+  .chip-btn { padding: 6px 10px; font-size: 0.8rem; gap: 4px }
+  .stage { padding: 10px 10px; gap: 8px }
+  .pad { min-height: clamp(148px, 25dvh, 224px) }
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -907,29 +953,32 @@ pre {
         </svg>
       </div>
 
-      <div class="diag-row" dir="ltr">
+      <div id="diagRow" class="diag-row" dir="ltr">
         <div class="diag-cell">
           <span class="diag-k" id="lastGrade" data-text="hitsLabel">HITS</span>
           <strong class="diag-v" id="lastOffset">—</strong>
         </div>
-        <div class="diag-cell">
+        <div class="diag-cell diag-score-cell">
           <span class="diag-k" data-text="accLabel">ACC</span>
           <strong class="diag-v" id="statAcc">—</strong>
         </div>
-        <div class="diag-cell">
+        <div class="diag-cell diag-score-cell">
           <span class="diag-k" data-text="comboLabel">COMBO</span>
           <strong class="diag-v" id="statCombo">0</strong>
         </div>
-        <div class="diag-cell">
+        <div class="diag-cell diag-score-cell">
           <span class="diag-k" data-text="avgLabel">AVG</span>
           <strong class="diag-v" id="statAvg">—</strong>
         </div>
       </div>
 
-      <div id="resultBanner" class="result-banner" hidden>
-        <span id="resultRank" class="rank-pill" dir="ltr">S</span>
-        <span id="resultBreakdown" class="result-counts mono" dir="ltr"></span>
-        <span id="resultScore" class="result-score mono" dir="ltr"></span>
+      <div id="resultBanner" class="result-banner">
+        <span id="resultIdleHint" class="result-idle" data-text="windowHint">Perfect ±25ms · Good ±60ms</span>
+        <div id="resultStatsWrap" class="result-stats-wrap" hidden>
+          <span id="resultRank" class="rank-pill" dir="ltr">S</span>
+          <span id="resultBreakdown" class="result-counts mono" dir="ltr"></span>
+          <span id="resultScore" class="result-score mono" dir="ltr"></span>
+        </div>
       </div>
 
       <div class="action-row">
@@ -939,7 +988,8 @@ pre {
           </svg>
           <span id="primaryLabel" data-text="btnListen">Listen</span>
         </button>
-        <button id="secondaryBtn" class="btn-secondary" type="button" data-text="btnReplay">Replay</button>
+        <button id="secondaryBtn" class="btn-secondary" type="button" data-text="btnReplay" hidden>Replay</button>
+        <button id="tertiaryBtn" class="btn-secondary btn-compact" type="button" hidden></button>
       </div>
     </section>
 
@@ -972,7 +1022,7 @@ pre {
     </section>
   </main>
 
-  <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
+  <div id="toast" class="toast" popover="manual" role="status" aria-live="polite" hidden></div>
 
   <dialog aria-labelledby="guide">
     <form method="dialog">
@@ -1020,7 +1070,7 @@ SOFTWARE.</pre></details>
     </footer>
   </dialog>
 <script>
-const RELEASE = 'v001';
+const RELEASE = 'v002';
 </script>
 <script>
 'use strict';
@@ -1123,7 +1173,11 @@ const messages = {
     "lvl7": "Triplet Shuffle",
     "lvl8": "Neo-Soul Swing",
     "lvl9": "Two-Bar Break",
-    "lvl10": "Break Finale"
+    "lvl10": "Break Finale",
+    "phaseReplay": "Replaying demo…",
+    "btnTest": "Test",
+    "resetConfirm": "Tap again to confirm",
+    "windowHint": "Perfect ±25ms · Good ±60ms"
   },
   "zh-TW": {
     "name": "繁體中文",
@@ -1222,7 +1276,11 @@ const messages = {
     "lvl7": "三連音搖擺",
     "lvl8": "靈魂切分",
     "lvl9": "雙小節過門",
-    "lvl10": "終極複合"
+    "lvl10": "終極複合",
+    "phaseReplay": "重聽示範中…",
+    "btnTest": "試打",
+    "resetConfirm": "再按一次確定清除",
+    "windowHint": "完美 ±25ms · 良好 ±60ms"
   },
   "zh-CN": {
     "name": "简体中文",
@@ -1321,7 +1379,11 @@ const messages = {
     "lvl7": "三连音摇摆",
     "lvl8": "灵魂切分",
     "lvl9": "双小节过门",
-    "lvl10": "终极复合"
+    "lvl10": "终极复合",
+    "phaseReplay": "重听示范中…",
+    "btnTest": "试打",
+    "resetConfirm": "再按一次确认清除",
+    "windowHint": "完美 ±25ms · 良好 ±60ms"
   },
   "ja": {
     "name": "日本語",
@@ -1420,7 +1482,11 @@ const messages = {
     "lvl7": "Triplet Shuffle",
     "lvl8": "Neo-Soul Swing",
     "lvl9": "Two-Bar Break",
-    "lvl10": "Break Finale"
+    "lvl10": "Break Finale",
+    "phaseReplay": "デモ再生中…",
+    "btnTest": "試打",
+    "resetConfirm": "もう一度押して確定",
+    "windowHint": "Perfect ±25ms · Good ±60ms"
   },
   "ko": {
     "name": "한국어",
@@ -1519,7 +1585,11 @@ const messages = {
     "lvl7": "Triplet Shuffle",
     "lvl8": "Neo-Soul Swing",
     "lvl9": "Two-Bar Break",
-    "lvl10": "Break Finale"
+    "lvl10": "Break Finale",
+    "phaseReplay": "데모 재생 중…",
+    "btnTest": "연습",
+    "resetConfirm": "다시 눌러 초기화 확인",
+    "windowHint": "Perfect ±25ms · Good ±60ms"
   },
   "es": {
     "name": "Español",
@@ -1618,7 +1688,11 @@ const messages = {
     "lvl7": "Triplet Shuffle",
     "lvl8": "Neo-Soul Swing",
     "lvl9": "Two-Bar Break",
-    "lvl10": "Break Finale"
+    "lvl10": "Break Finale",
+    "phaseReplay": "Repitiendo demo…",
+    "btnTest": "Probar",
+    "resetConfirm": "Toca otra vez para confirmar",
+    "windowHint": "Perfect ±25ms · Good ±60ms"
   },
   "pt": {
     "name": "Português",
@@ -1717,7 +1791,11 @@ const messages = {
     "lvl7": "Triplet Shuffle",
     "lvl8": "Neo-Soul Swing",
     "lvl9": "Two-Bar Break",
-    "lvl10": "Break Finale"
+    "lvl10": "Break Finale",
+    "phaseReplay": "Reproduzindo demo…",
+    "btnTest": "Testar",
+    "resetConfirm": "Toque novamente para confirmar",
+    "windowHint": "Perfect ±25ms · Good ±60ms"
   },
   "fr": {
     "name": "Français",
@@ -1816,7 +1894,11 @@ const messages = {
     "lvl7": "Triplet Shuffle",
     "lvl8": "Neo-Soul Swing",
     "lvl9": "Two-Bar Break",
-    "lvl10": "Break Finale"
+    "lvl10": "Break Finale",
+    "phaseReplay": "Réécoute de la démo…",
+    "btnTest": "Tester",
+    "resetConfirm": "Appuyez encore pour confirmer",
+    "windowHint": "Perfect ±25ms · Good ±60ms"
   },
   "de": {
     "name": "Deutsch",
@@ -1915,7 +1997,11 @@ const messages = {
     "lvl7": "Triplet Shuffle",
     "lvl8": "Neo-Soul Swing",
     "lvl9": "Two-Bar Break",
-    "lvl10": "Break Finale"
+    "lvl10": "Break Finale",
+    "phaseReplay": "Demo wird wiederholt…",
+    "btnTest": "Testen",
+    "resetConfirm": "Zum Bestätigen erneut tippen",
+    "windowHint": "Perfect ±25ms · Good ±60ms"
   },
   "it": {
     "name": "Italiano",
@@ -2014,7 +2100,11 @@ const messages = {
     "lvl7": "Triplet Shuffle",
     "lvl8": "Neo-Soul Swing",
     "lvl9": "Two-Bar Break",
-    "lvl10": "Break Finale"
+    "lvl10": "Break Finale",
+    "phaseReplay": "Riascolto demo…",
+    "btnTest": "Prova",
+    "resetConfirm": "Tocca di nuovo per confermare",
+    "windowHint": "Perfect ±25ms · Good ±60ms"
   },
   "ru": {
     "name": "Русский",
@@ -2113,7 +2203,11 @@ const messages = {
     "lvl7": "Triplet Shuffle",
     "lvl8": "Neo-Soul Swing",
     "lvl9": "Two-Bar Break",
-    "lvl10": "Break Finale"
+    "lvl10": "Break Finale",
+    "phaseReplay": "Повтор демо…",
+    "btnTest": "Тест",
+    "resetConfirm": "Нажмите ещё раз для сброса",
+    "windowHint": "Perfect ±25ms · Good ±60ms"
   },
   "tr": {
     "name": "Türkçe",
@@ -2212,7 +2306,11 @@ const messages = {
     "lvl7": "Triplet Shuffle",
     "lvl8": "Neo-Soul Swing",
     "lvl9": "Two-Bar Break",
-    "lvl10": "Break Finale"
+    "lvl10": "Break Finale",
+    "phaseReplay": "Demo tekrarlanıyor…",
+    "btnTest": "Dene",
+    "resetConfirm": "Onaylamak için tekrar dokun",
+    "windowHint": "Perfect ±25ms · Good ±60ms"
   },
   "ar": {
     "name": "العربية",
@@ -2311,7 +2409,11 @@ const messages = {
     "lvl7": "Triplet Shuffle",
     "lvl8": "Neo-Soul Swing",
     "lvl9": "Two-Bar Break",
-    "lvl10": "Break Finale"
+    "lvl10": "Break Finale",
+    "phaseReplay": "إعادة تشغيل العرض…",
+    "btnTest": "اختبار",
+    "resetConfirm": "اضغط مرة أخرى للتأكيد",
+    "windowHint": "Perfect ±25ms · Good ±60ms"
   },
   "hi": {
     "name": "हिन्दी",
@@ -2410,7 +2512,11 @@ const messages = {
     "lvl7": "Triplet Shuffle",
     "lvl8": "Neo-Soul Swing",
     "lvl9": "Two-Bar Break",
-    "lvl10": "Break Finale"
+    "lvl10": "Break Finale",
+    "phaseReplay": "डेमो फिर बज रहा है…",
+    "btnTest": "परखें",
+    "resetConfirm": "पुष्टि के लिए फिर टैप करें",
+    "windowHint": "Perfect ±25ms · Good ±60ms"
   },
   "bn": {
     "name": "বাংলা",
@@ -2509,7 +2615,11 @@ const messages = {
     "lvl7": "Triplet Shuffle",
     "lvl8": "Neo-Soul Swing",
     "lvl9": "Two-Bar Break",
-    "lvl10": "Break Finale"
+    "lvl10": "Break Finale",
+    "phaseReplay": "ডেমো আবার চলছে…",
+    "btnTest": "পরীক্ষা",
+    "resetConfirm": "নিশ্চিত করতে আবার ট্যাপ করুন",
+    "windowHint": "Perfect ±25ms · Good ±60ms"
   },
   "id": {
     "name": "Bahasa Indonesia",
@@ -2608,7 +2718,11 @@ const messages = {
     "lvl7": "Triplet Shuffle",
     "lvl8": "Neo-Soul Swing",
     "lvl9": "Two-Bar Break",
-    "lvl10": "Break Finale"
+    "lvl10": "Break Finale",
+    "phaseReplay": "Memutar ulang demo…",
+    "btnTest": "Coba",
+    "resetConfirm": "Ketuk lagi untuk konfirmasi",
+    "windowHint": "Perfect ±25ms · Good ±60ms"
   },
   "vi": {
     "name": "Tiếng Việt",
@@ -2707,7 +2821,11 @@ const messages = {
     "lvl7": "Triplet Shuffle",
     "lvl8": "Neo-Soul Swing",
     "lvl9": "Two-Bar Break",
-    "lvl10": "Break Finale"
+    "lvl10": "Break Finale",
+    "phaseReplay": "Đang phát lại mẫu…",
+    "btnTest": "Thử đánh",
+    "resetConfirm": "Chạm lần nữa để xác nhận",
+    "windowHint": "Perfect ±25ms · Good ±60ms"
   },
   "th": {
     "name": "ไทย",
@@ -2806,7 +2924,11 @@ const messages = {
     "lvl7": "Triplet Shuffle",
     "lvl8": "Neo-Soul Swing",
     "lvl9": "Two-Bar Break",
-    "lvl10": "Break Finale"
+    "lvl10": "Break Finale",
+    "phaseReplay": "กำลังเล่นตัวอย่างซ้ำ…",
+    "btnTest": "ลองตี",
+    "resetConfirm": "แตะอีกครั้งเพื่อยืนยัน",
+    "windowHint": "Perfect ±25ms · Good ±60ms"
   }
 };
 
@@ -3219,6 +3341,31 @@ if (typeof module !== 'undefined') module.exports = { messages, matchLanguage, d
     };
   }
 
+  function scaleGrooveBpm(groove, newBpm) {
+    if (!groove || !Array.isArray(groove.events)) return null;
+    const oldBpm = Math.round(clamp(Number(groove.bpm) || 96, MIN_BPM, MAX_BPM));
+    const safeNewBpm = Math.round(clamp(Number(newBpm) || oldBpm, MIN_BPM, MAX_BPM));
+    const bars = groove.bars === 2 ? 2 : 1;
+    const ratio = oldBpm / safeNewBpm;
+    const maxMs = Math.round(barDurationMs(safeNewBpm) * bars);
+    const events = sortEvents(
+      groove.events
+        .filter(ev => ev && Object.hasOwn(VOICE_INDEX, ev.voice) && Number.isFinite(ev.timeMs))
+        .map(ev => ({
+          voice: ev.voice,
+          timeMs: clamp(Math.round(ev.timeMs * ratio), 0, Math.max(0, maxMs - 1))
+        }))
+    ).slice(0, MAX_EVENTS);
+    return {
+      id: groove.id || 'custom',
+      nameKey: groove.nameKey || 'customTitle',
+      bpm: safeNewBpm,
+      bars,
+      subdivision: groove.subdivision === 12 ? 12 : 16,
+      events
+    };
+  }
+
   function createJudgeSession(groove) {
     const targetEvents = sortEvents(groove.events || []).map((ev, index) => ({
       index,
@@ -3419,6 +3566,7 @@ if (typeof module !== 'undefined') module.exports = { messages, matchLanguage, d
     decodeGroove,
     parseHashGroove,
     normalizeRecordedHits,
+    scaleGrooveBpm,
     createJudgeSession,
     judgeHit,
     finalizeSession,
@@ -3439,15 +3587,24 @@ if (typeof module !== 'undefined') module.exports = { messages, matchLanguage, d
   function createAudioEngine() {
     let ctx = null;
     let master = null;
+    let compressor = null;
+    let scheduleBus = null;
     let noiseBuffer = null;
     let muted = false;
+
+    function createScheduleBus(c) {
+      const bus = c.createGain();
+      bus.gain.setValueAtTime(1, c.currentTime);
+      bus.connect(compressor);
+      return bus;
+    }
 
     function ensureContext() {
       if (ctx) return ctx;
       const AudioCtor = root.AudioContext || root.webkitAudioContext;
       if (!AudioCtor) return null;
       ctx = new AudioCtor({ latencyHint: 'interactive' });
-      const compressor = ctx.createDynamicsCompressor();
+      compressor = ctx.createDynamicsCompressor();
       compressor.threshold.setValueAtTime(-10, ctx.currentTime);
       compressor.knee.setValueAtTime(16, ctx.currentTime);
       compressor.ratio.setValueAtTime(6, ctx.currentTime);
@@ -3459,8 +3616,7 @@ if (typeof module !== 'undefined') module.exports = { messages, matchLanguage, d
       compressor.connect(master);
       master.connect(ctx.destination);
 
-      // Keep reference via internal closure
-      ensureContext._bus = compressor;
+      scheduleBus = createScheduleBus(ctx);
 
       // Pre-generate deterministic noise buffer (0.3s) for snappy snare and hi-hat.
       const sampleCount = Math.floor(ctx.sampleRate * 0.3);
@@ -3474,13 +3630,28 @@ if (typeof module !== 'undefined') module.exports = { messages, matchLanguage, d
       return ctx;
     }
 
+    function stopAll() {
+      if (!ctx || !compressor) return;
+      if (scheduleBus) {
+        try {
+          scheduleBus.gain.cancelScheduledValues(ctx.currentTime);
+          scheduleBus.gain.setValueAtTime(0, ctx.currentTime);
+          scheduleBus.disconnect();
+        } catch {}
+      }
+      scheduleBus = createScheduleBus(ctx);
+    }
+
     function unlock() {
       const c = ensureContext();
-      if (!c) return null;
-      if (c.state === 'suspended') {
-        c.resume().catch(() => {});
+      if (!c) return Promise.resolve(null);
+      if (c.state === 'suspended' && typeof c.resume === 'function') {
+        return Promise.race([
+          c.resume().then(() => c).catch(() => c),
+          new Promise(resolve => setTimeout(() => resolve(c), 120))
+        ]);
       }
-      return c;
+      return Promise.resolve(c);
     }
 
     function setMuted(flag) {
@@ -3499,9 +3670,15 @@ if (typeof module !== 'undefined') module.exports = { messages, matchLanguage, d
       return null;
     }
 
+    function getOutputNode(scheduled) {
+      if (scheduled && scheduleBus) return scheduleBus;
+      return compressor;
+    }
+
     function triggerKick(atTime) {
       const c = ensureContext();
-      if (!c || !ensureContext._bus || muted) return;
+      const dest = getOutputNode(Number.isFinite(atTime));
+      if (!c || !dest || muted) return;
       const t = Number.isFinite(atTime) ? Math.max(c.currentTime, atTime) : c.currentTime;
 
       // Deep punchy sine body
@@ -3517,7 +3694,7 @@ if (typeof module !== 'undefined') module.exports = { messages, matchLanguage, d
       gain.gain.exponentialRampToValueAtTime(0.001, t + 0.34);
 
       osc.connect(gain);
-      gain.connect(ensureContext._bus);
+      gain.connect(dest);
       osc.start(t);
       osc.stop(t + 0.36);
 
@@ -3530,14 +3707,15 @@ if (typeof module !== 'undefined') module.exports = { messages, matchLanguage, d
       clickGain.gain.setValueAtTime(0.32, t);
       clickGain.gain.exponentialRampToValueAtTime(0.001, t + 0.018);
       click.connect(clickGain);
-      clickGain.connect(ensureContext._bus);
+      clickGain.connect(dest);
       click.start(t);
       click.stop(t + 0.022);
     }
 
     function triggerSnare(atTime) {
       const c = ensureContext();
-      if (!c || !ensureContext._bus || !noiseBuffer || muted) return;
+      const dest = getOutputNode(Number.isFinite(atTime));
+      if (!c || !dest || !noiseBuffer || muted) return;
       const t = Number.isFinite(atTime) ? Math.max(c.currentTime, atTime) : c.currentTime;
 
       // Snappy filtered noise wire burst
@@ -3558,7 +3736,7 @@ if (typeof module !== 'undefined') module.exports = { messages, matchLanguage, d
       noise.connect(filter);
       filter.connect(hp);
       hp.connect(nGain);
-      nGain.connect(ensureContext._bus);
+      nGain.connect(dest);
       noise.start(t);
       noise.stop(t + 0.18);
 
@@ -3571,14 +3749,15 @@ if (typeof module !== 'undefined') module.exports = { messages, matchLanguage, d
       bGain.gain.setValueAtTime(0.55, t);
       bGain.gain.exponentialRampToValueAtTime(0.001, t + 0.095);
       body.connect(bGain);
-      bGain.connect(ensureContext._bus);
+      bGain.connect(dest);
       body.start(t);
       body.stop(t + 0.11);
     }
 
     function triggerHiHat(atTime) {
       const c = ensureContext();
-      if (!c || !ensureContext._bus || !noiseBuffer || muted) return;
+      const dest = getOutputNode(Number.isFinite(atTime));
+      if (!c || !dest || !noiseBuffer || muted) return;
       const t = Number.isFinite(atTime) ? Math.max(c.currentTime, atTime) : c.currentTime;
 
       const noise = c.createBufferSource();
@@ -3598,14 +3777,15 @@ if (typeof module !== 'undefined') module.exports = { messages, matchLanguage, d
       noise.connect(hp);
       hp.connect(bp);
       bp.connect(gain);
-      gain.connect(ensureContext._bus);
+      gain.connect(dest);
       noise.start(t);
       noise.stop(t + 0.075);
     }
 
     function triggerClick(atTime, accented) {
       const c = ensureContext();
-      if (!c || !ensureContext._bus || muted) return;
+      const dest = getOutputNode(true);
+      if (!c || !dest || muted) return;
       const t = Number.isFinite(atTime) ? Math.max(c.currentTime, atTime) : c.currentTime;
       const osc = c.createOscillator();
       const gain = c.createGain();
@@ -3614,7 +3794,7 @@ if (typeof module !== 'undefined') module.exports = { messages, matchLanguage, d
       gain.gain.setValueAtTime(accented ? 0.14 : 0.085, t);
       gain.gain.exponentialRampToValueAtTime(0.001, t + 0.028);
       osc.connect(gain);
-      gain.connect(ensureContext._bus);
+      gain.connect(dest);
       osc.start(t);
       osc.stop(t + 0.032);
     }
@@ -3627,6 +3807,7 @@ if (typeof module !== 'undefined') module.exports = { messages, matchLanguage, d
 
     return {
       unlock,
+      stopAll,
       setMuted,
       isMuted,
       getAudioTimeSec,
@@ -3698,7 +3879,7 @@ function saveProgress() {
 
 // Game State
 let mode = 'campaign'; // 'campaign' | 'daily' | 'record' | 'shared'
-let phase = 'idle';    // 'idle' | 'listen' | 'countin' | 'echo' | 'done' | 'recwait' | 'rec' | 'recReady' | 'preview'
+let phase = 'idle';    // 'idle' | 'listen' | 'countin' | 'echo' | 'done' | 'replay' | 'recwait' | 'rec' | 'recReady' | 'preview'
 let levelIndex = 0;
 let recordBpm = 96;
 let customGroove = null;
@@ -3710,11 +3891,11 @@ let session = null;
 let runToken = 0;
 let timers = [];
 let rafId = 0;
-let phaseStartMs = 0;
-let phaseDurationMs = 0;
 let audioEpochSec = null;
 let perfEpochMs = 0;
 let toastTimer = 0;
+let resetConfirmTimer = 0;
+let resetConfirming = false;
 let lastHitInfo = null; // { grade, deltaMs }
 let currentCombo = 0;
 let activeHits = [];    // rendered dots on timeline
@@ -3737,8 +3918,16 @@ function showToast(text) {
   const node = el('toast');
   node.textContent = text;
   node.hidden = false;
+  if (typeof node.showPopover === 'function') {
+    try { node.showPopover(); } catch {}
+  }
   clearTimeout(toastTimer);
-  toastTimer = setTimeout(() => { node.hidden = true; }, 1900);
+  toastTimer = setTimeout(() => {
+    if (typeof node.hidePopover === 'function') {
+      try { node.hidePopover(); } catch {}
+    }
+    node.hidden = true;
+  }, 1900);
 }
 
 function getActiveGroove() {
@@ -3765,6 +3954,9 @@ function cancelScheduled() {
     cancelAnimationFrame(rafId);
     rafId = 0;
   }
+  audio.stopAll();
+  audioEpochSec = null;
+  perfEpochMs = 0;
   const head = el('tlPlayhead');
   if (head) head.setAttribute('opacity', '0');
 }
@@ -3777,20 +3969,23 @@ function scheduleTimeout(fn, delayMs, token) {
   timers.push(id);
 }
 
-function startPlayhead(durationMs, token) {
+function startPlayhead(durationMs, token, epochAudioSec, epochPerfMs) {
   const head = el('tlPlayhead');
-  const startPerf = performance.now();
+  const fallbackStart = Number.isFinite(epochPerfMs) ? epochPerfMs : performance.now();
   function tick() {
     if (token !== runToken) {
       head.setAttribute('opacity', '0');
       return;
     }
-    const elapsed = performance.now() - startPerf;
+    const aNow = audio.getAudioTimeSec();
+    const elapsed = (Number.isFinite(epochAudioSec) && aNow !== null)
+      ? (aNow - epochAudioSec) * 1000
+      : (performance.now() - fallbackStart);
     const ratio = Engine.clamp(elapsed / Math.max(1, durationMs), 0, 1);
     const x = TL_LEFT + ratio * TL_WIDTH;
     head.setAttribute('x1', x.toFixed(1));
     head.setAttribute('x2', x.toFixed(1));
-    head.setAttribute('opacity', '0.85');
+    head.setAttribute('opacity', elapsed >= 0 ? '0.85' : '0');
     if (elapsed < durationMs) {
       rafId = requestAnimationFrame(tick);
     } else {
@@ -3874,7 +4069,7 @@ function renderTimeline() {
   }
 
   // Target note markers
-  const showGhost = (phase === 'echo' || phase === 'done');
+  const showGhost = (phase === 'echo' || phase === 'done' || phase === 'replay');
   const events = groove.events || [];
   events.forEach((ev, idx) => {
     const x = TL_LEFT + Engine.clamp(ev.timeMs / Math.max(1, totalMs), 0, 1) * TL_WIDTH;
@@ -3913,8 +4108,8 @@ function renderTimeline() {
     }));
   }
 
-  // Highlight missed targets in done phase
-  if (phase === 'done' && session && session.missed) {
+  // Highlight missed targets in done & replay phases
+  if ((phase === 'done' || phase === 'replay') && session && session.missed) {
     for (const m of session.missed) {
       const mx = TL_LEFT + Engine.clamp(m.targetTimeMs / Math.max(1, totalMs), 0, 1) * TL_WIDTH;
       const y = LANE_Y[m.voice];
@@ -3933,10 +4128,11 @@ function renderTimeline() {
 function pulseTargetMarker(idx) {
   const node = document.querySelector('[data-target="' + idx + '"]');
   if (!node) return;
+  const baseR = (phase === 'echo' || phase === 'done' || phase === 'replay') ? '7.5' : '8.5';
   node.setAttribute('r', '12.5');
   node.setAttribute('opacity', '1');
   setTimeout(() => {
-    node.setAttribute('r', '8.5');
+    node.setAttribute('r', baseR);
   }, 130);
 }
 
@@ -3956,6 +4152,9 @@ function formatSignedMs(ms) {
 }
 
 function updateDiagUI(stats) {
+  const isRecordOnly = mode === 'record' && !session && phase !== 'listen' && phase !== 'countin' && phase !== 'echo' && phase !== 'done' && phase !== 'replay';
+  el('diagRow').classList.toggle('record-mode', isRecordOnly);
+
   const lastCell = el('lastOffset').parentElement;
   if (lastHitInfo) {
     lastCell.setAttribute('data-grade', lastHitInfo.grade);
@@ -3964,8 +4163,12 @@ function updateDiagUI(stats) {
   } else {
     lastCell.removeAttribute('data-grade');
     el('lastGrade').textContent = tr('hitsLabel');
-    el('lastOffset').textContent = mode === 'record' ? String(activeHits.length) : '—';
+    const recHits = customGroove ? customGroove.events.length : activeHits.length;
+    el('lastOffset').textContent = isRecordOnly ? String(recHits) + ' / ' + Engine.MAX_EVENTS : '—';
   }
+
+  const idleHint = el('resultIdleHint');
+  const statsWrap = el('resultStatsWrap');
 
   if (stats) {
     el('statAcc').textContent = stats.accuracy + '%';
@@ -3975,8 +4178,8 @@ function updateDiagUI(stats) {
     } else {
       el('statAvg').textContent = '—';
     }
-    const banner = el('resultBanner');
-    banner.hidden = false;
+    idleHint.hidden = true;
+    statsWrap.hidden = false;
     el('resultRank').textContent = stats.rank;
     el('resultRank').setAttribute('data-rank', stats.rank);
     el('resultBreakdown').textContent = 'P ' + stats.perfect + ' · G ' + stats.good + ' · M ' + stats.miss + ' · X ' + stats.extra;
@@ -3985,7 +4188,9 @@ function updateDiagUI(stats) {
     el('statAcc').textContent = '—';
     el('statCombo').textContent = String(currentCombo);
     el('statAvg').textContent = '—';
-    el('resultBanner').hidden = true;
+    statsWrap.hidden = true;
+    idleHint.hidden = false;
+    idleHint.textContent = isRecordOnly ? tr('recHint') : tr('windowHint');
   }
 }
 
@@ -4032,7 +4237,9 @@ function updateSubbarUI() {
   }
 
   const shareable = (groove.events && groove.events.length > 0);
-  el('shareBtn').disabled = !shareable;
+  const shareBtn = el('shareBtn');
+  shareBtn.disabled = !shareable;
+  shareBtn.classList.toggle('ready', shareable && (phase === 'done' || phase === 'recReady'));
 }
 
 function updatePhaseUI() {
@@ -4042,6 +4249,7 @@ function updatePhaseUI() {
   else if (phase === 'countin') labelKey = 'phaseCountIn';
   else if (phase === 'echo') labelKey = 'phaseEcho';
   else if (phase === 'done') labelKey = 'phaseDone';
+  else if (phase === 'replay') labelKey = 'phaseReplay';
   else if (phase === 'recwait') labelKey = 'phaseRecWait';
   else if (phase === 'rec') labelKey = 'phaseRec';
   else if (phase === 'recReady') labelKey = 'phaseRecReady';
@@ -4051,34 +4259,46 @@ function updatePhaseUI() {
   const primary = el('primaryBtn');
   const pLabel = el('primaryLabel');
   const secondary = el('secondaryBtn');
+  const tertiary = el('tertiaryBtn');
   primary.classList.toggle('recording', phase === 'rec' || phase === 'recwait');
 
   if (mode === 'record') {
-    const busy = phase === 'recwait' || phase === 'rec' || phase === 'preview';
+    const hasCustom = Boolean(customGroove && customGroove.events.length > 0);
+    const busy = phase === 'recwait' || phase === 'rec' || phase === 'preview' || phase === 'listen' || phase === 'countin' || phase === 'echo' || phase === 'replay';
     primary.disabled = busy;
-    pLabel.textContent = tr('btnRec');
-    if (customGroove && customGroove.events.length > 0) {
-      secondary.textContent = tr('btnPreview');
+    if (hasCustom) {
+      pLabel.textContent = tr('btnTest');
+      secondary.hidden = false;
+      secondary.textContent = phase === 'done' || phase === 'replay' ? tr('btnReplay') : tr('btnPreview');
       secondary.disabled = busy;
+      tertiary.hidden = false;
+      tertiary.textContent = tr('clear');
+      tertiary.disabled = busy;
     } else {
-      secondary.textContent = tr('clear');
-      secondary.disabled = busy || rawRecordHits.length === 0;
+      pLabel.textContent = tr('btnRec');
+      secondary.hidden = true;
+      secondary.disabled = true;
+      tertiary.hidden = true;
+      tertiary.disabled = true;
     }
   } else {
-    const busy = phase === 'listen' || phase === 'countin' || phase === 'echo';
+    const busy = phase === 'listen' || phase === 'countin' || phase === 'echo' || phase === 'replay';
     primary.disabled = busy;
-    if (phase === 'done' && mode === 'campaign' && levelIndex < Engine.LEVELS.length - 1 && session && session.stats && session.stats.accuracy >= 65) {
-      pLabel.textContent = tr('btnNext');
-      secondary.textContent = tr('btnRetry');
-      secondary.disabled = false;
-    } else if (phase === 'done') {
-      pLabel.textContent = tr('btnRetry');
-      secondary.textContent = tr('btnReplay');
-      secondary.disabled = false;
-    } else {
-      pLabel.textContent = mode === 'shared' ? tr('btnPlayChallenge') : tr('btnListen');
+    if (phase === 'done' || phase === 'replay') {
+      const canAdvance = mode === 'campaign' && levelIndex < Engine.LEVELS.length - 1 && session && session.stats && session.stats.accuracy >= 65;
+      pLabel.textContent = canAdvance ? tr('btnNext') : tr('btnRetry');
+      secondary.hidden = false;
       secondary.textContent = tr('btnReplay');
       secondary.disabled = busy;
+      tertiary.hidden = !canAdvance;
+      tertiary.textContent = tr('btnRetry');
+      tertiary.disabled = busy;
+    } else {
+      pLabel.textContent = mode === 'shared' ? tr('btnPlayChallenge') : tr('btnListen');
+      secondary.hidden = true;
+      secondary.disabled = true;
+      tertiary.hidden = true;
+      tertiary.disabled = true;
     }
   }
 }
@@ -4097,17 +4317,19 @@ function refreshAllUI() {
   updateMuteUI();
   el('metroToggle').checked = metroEnabled;
   renderTimeline();
-  updateDiagUI(session && phase === 'done' ? session.stats : null);
+  updateDiagUI(session && (phase === 'done' || phase === 'replay') ? session.stats : null);
 }
 
 // Round Orchestration
-function startListenAndEcho() {
-  audio.unlock();
+async function startListenAndEcho() {
   const groove = getActiveGroove();
   if (!groove.events || groove.events.length === 0) return;
 
   cancelScheduled();
   const token = runToken;
+  await audio.unlock();
+  if (token !== runToken) return;
+
   session = Engine.createJudgeSession(groove);
   activeHits = [];
   lastHitInfo = null;
@@ -4118,6 +4340,14 @@ function startListenAndEcho() {
   const leadSec = 0.08;
   const ctxTime = audio.getAudioTimeSec();
   const baseAudioSec = ctxTime !== null ? ctxTime + leadSec : null;
+  const basePerfMs = performance.now() + leadSec * 1000;
+
+  const countInStartMs = totalMs;
+  const echoStartOffsetMs = countInStartMs + beatMs * 4;
+
+  // Pre-anchor echo beat-1 zero point so early taps during late count-in (-130ms) register accurately.
+  audioEpochSec = baseAudioSec !== null ? baseAudioSec + echoStartOffsetMs / 1000 : null;
+  perfEpochMs = basePerfMs + echoStartOffsetMs;
 
   setPhase('listen');
   updateSubbarUI();
@@ -4126,7 +4356,7 @@ function startListenAndEcho() {
 
   // Play AI Demo groove with WebAudio lookahead scheduling
   scheduleTimeout(() => {
-    startPlayhead(totalMs, token);
+    startPlayhead(totalMs, token, baseAudioSec, basePerfMs);
   }, leadSec * 1000, token);
 
   groove.events.forEach((ev, idx) => {
@@ -4142,7 +4372,6 @@ function startListenAndEcho() {
   });
 
   // Subtle count-in (4 beats) transitioning smoothly into player's echo turn
-  const countInStartMs = totalMs;
   scheduleTimeout(() => {
     setPhase('countin');
     renderTimeline();
@@ -4160,15 +4389,10 @@ function startListenAndEcho() {
     }, leadSec * 1000 + tMs, token);
   }
 
-  const echoStartOffsetMs = countInStartMs + beatMs * 4;
   scheduleTimeout(() => {
-    audioEpochSec = baseAudioSec !== null ? baseAudioSec + echoStartOffsetMs / 1000 : null;
-    perfEpochMs = performance.now();
-    phaseStartMs = perfEpochMs;
-    phaseDurationMs = totalMs;
     setPhase('echo');
     renderTimeline();
-    startPlayhead(totalMs, token);
+    startPlayhead(totalMs, token, audioEpochSec, perfEpochMs);
 
     if (metroEnabled) {
       const totalBeats = 4 * (groove.bars || 1);
@@ -4189,6 +4413,49 @@ function startListenAndEcho() {
   }, leadSec * 1000 + echoStartOffsetMs + totalMs + 170, token);
 }
 
+// Replay only the reference demo while preserving the player's last hit overlay & score banner
+async function replayDemoOnly() {
+  const groove = (session && session.groove) ? session.groove : getActiveGroove();
+  if (!groove.events || groove.events.length === 0) return;
+
+  cancelScheduled();
+  const token = runToken;
+  await audio.unlock();
+  if (token !== runToken) return;
+
+  const totalMs = Engine.totalDurationMs(groove);
+  const leadSec = 0.06;
+  const ctxTime = audio.getAudioTimeSec();
+  const baseAudioSec = ctxTime !== null ? ctxTime + leadSec : null;
+  const basePerfMs = performance.now() + leadSec * 1000;
+
+  setPhase('replay');
+  renderTimeline();
+  updateDiagUI(session ? session.stats : null);
+
+  scheduleTimeout(() => {
+    startPlayhead(totalMs, token, baseAudioSec, basePerfMs);
+  }, leadSec * 1000, token);
+
+  groove.events.forEach((ev, idx) => {
+    if (baseAudioSec !== null) {
+      audio.playVoice(ev.voice, baseAudioSec + ev.timeMs / 1000);
+    } else {
+      scheduleTimeout(() => audio.playVoice(ev.voice), leadSec * 1000 + ev.timeMs, token);
+    }
+    scheduleTimeout(() => {
+      flashPad(ev.voice);
+      pulseTargetMarker(idx);
+    }, leadSec * 1000 + ev.timeMs, token);
+  });
+
+  scheduleTimeout(() => {
+    setPhase('done');
+    renderTimeline();
+    updateDiagUI(session ? session.stats : null);
+  }, leadSec * 1000 + totalMs + 120, token);
+}
+
 function finishEchoRound() {
   if (!session) return;
   const stats = Engine.finalizeSession(session);
@@ -4205,9 +4472,6 @@ function finishEchoRound() {
         rank: stats.rank,
         meanAbs: stats.meanAbsMs
       };
-      if (stats.accuracy >= 65 && levelIndex + 2 > progress.unlocked) {
-        progress.unlocked = Math.min(Engine.LEVELS.length, levelIndex + 2);
-      }
       saveProgress();
     }
   } else if (mode === 'daily' && groove.dateKey) {
@@ -4227,10 +4491,13 @@ function finishEchoRound() {
   renderTimeline();
 }
 
-function startRecording() {
-  audio.unlock();
+async function startRecording() {
   cancelScheduled();
   const token = runToken;
+  await audio.unlock();
+  if (token !== runToken) return;
+
+  session = null;
   rawRecordHits = [];
   activeHits = [];
   lastHitInfo = null;
@@ -4241,6 +4508,12 @@ function startRecording() {
   const leadSec = 0.08;
   const ctxTime = audio.getAudioTimeSec();
   const baseAudioSec = ctxTime !== null ? ctxTime + leadSec : null;
+  const basePerfMs = performance.now() + leadSec * 1000;
+  const recStartMs = beatMs * 4;
+
+  // Pre-anchor recording beat-1 zero point so early beat-1 hits during count-in are captured.
+  audioEpochSec = baseAudioSec !== null ? baseAudioSec + recStartMs / 1000 : null;
+  perfEpochMs = basePerfMs + recStartMs;
 
   setPhase('recwait');
   updateSubbarUI();
@@ -4256,12 +4529,9 @@ function startRecording() {
     }, leadSec * 1000 + tMs, token);
   }
 
-  const recStartMs = beatMs * 4;
   scheduleTimeout(() => {
-    audioEpochSec = baseAudioSec !== null ? baseAudioSec + recStartMs / 1000 : null;
-    perfEpochMs = performance.now();
     setPhase('rec');
-    startPlayhead(barMs, token);
+    startPlayhead(barMs, token, audioEpochSec, perfEpochMs);
 
     for (let b = 0; b < 4; b++) {
       if (audioEpochSec !== null) audio.triggerClick(audioEpochSec + (b * beatMs) / 1000, b === 0);
@@ -4279,23 +4549,27 @@ function startRecording() {
       setPhase('recReady');
     }
     updateSubbarUI();
+    updateDiagUI(null);
     renderTimeline();
   }, leadSec * 1000 + recStartMs + barMs + 140, token);
 }
 
-function previewCustomGroove() {
+async function previewCustomGroove() {
   if (!customGroove || !customGroove.events.length) return;
-  audio.unlock();
   cancelScheduled();
   const token = runToken;
+  await audio.unlock();
+  if (token !== runToken) return;
+
   const totalMs = Engine.totalDurationMs(customGroove);
   const leadSec = 0.06;
   const ctxTime = audio.getAudioTimeSec();
   const baseAudioSec = ctxTime !== null ? ctxTime + leadSec : null;
+  const basePerfMs = performance.now() + leadSec * 1000;
 
   setPhase('preview');
   renderTimeline();
-  scheduleTimeout(() => startPlayhead(totalMs, token), leadSec * 1000, token);
+  scheduleTimeout(() => startPlayhead(totalMs, token, baseAudioSec, basePerfMs), leadSec * 1000, token);
 
   customGroove.events.forEach((ev, idx) => {
     if (baseAudioSec !== null) audio.playVoice(ev.voice, baseAudioSec + ev.timeMs / 1000);
@@ -4308,6 +4582,7 @@ function previewCustomGroove() {
 
   scheduleTimeout(() => {
     setPhase('recReady');
+    updateSubbarUI();
     renderTimeline();
   }, leadSec * 1000 + totalMs + 120, token);
 }
@@ -4318,10 +4593,10 @@ function triggerPad(voice) {
   audio.playVoice(voice);
   flashPad(voice);
 
-  if (phase === 'echo' && session) {
+  if ((phase === 'echo' || phase === 'countin') && session) {
     const elapsedMs = getElapsedFromEpochMs();
-    if (elapsedMs >= -130 && elapsedMs <= session.durationMs + 170) {
-      const record = Engine.judgeHit(session, voice, Math.max(0, elapsedMs));
+    if (elapsedMs >= -Engine.WINDOWS.miss && elapsedMs <= session.durationMs + 170) {
+      const record = Engine.judgeHit(session, voice, elapsedMs);
       if (record) {
         activeHits.push(record);
         lastHitInfo = { grade: record.grade, deltaMs: record.deltaMs };
@@ -4331,7 +4606,7 @@ function triggerPad(voice) {
         updateDiagUI(null);
       }
     }
-  } else if (phase === 'rec') {
+  } else if (phase === 'rec' || phase === 'recwait') {
     const elapsedMs = getElapsedFromEpochMs();
     const barMs = Engine.barDurationMs(recordBpm);
     if (elapsedMs >= -80 && elapsedMs <= barMs + 100 && rawRecordHits.length < Engine.MAX_EVENTS) {
@@ -4339,7 +4614,7 @@ function triggerPad(voice) {
       rawRecordHits.push(hit);
       activeHits.push(hit);
       el('recCount').textContent = rawRecordHits.length + ' / ' + Engine.MAX_EVENTS;
-      el('lastOffset').textContent = String(rawRecordHits.length);
+      el('lastOffset').textContent = rawRecordHits.length + ' / ' + Engine.MAX_EVENTS;
       renderTimeline();
     }
   }
@@ -4444,8 +4719,25 @@ language.onchange = () => {
 };
 window.addEventListener('languagechange', () => { if (!choice) translate(); });
 
-el('help').onclick = () => dialog.showModal();
-el('close').onclick = () => dialog.close();
+function resetConfirmState() {
+  resetConfirming = false;
+  clearTimeout(resetConfirmTimer);
+  const btn = el('resetProgress');
+  if (btn) {
+    btn.classList.remove('confirming');
+    btn.textContent = tr('resetProgress');
+  }
+}
+
+el('help').onclick = () => {
+  resetConfirmState();
+  dialog.showModal();
+};
+el('close').onclick = () => {
+  resetConfirmState();
+  dialog.close();
+};
+dialog.addEventListener('close', resetConfirmState);
 el('muteBtn').onclick = () => {
   muted = !muted;
   audio.unlock();
@@ -4460,6 +4752,16 @@ el('metroToggle').onchange = () => {
 };
 
 el('resetProgress').onclick = () => {
+  const btn = el('resetProgress');
+  if (!resetConfirming) {
+    resetConfirming = true;
+    btn.classList.add('confirming');
+    btn.textContent = tr('resetConfirm');
+    clearTimeout(resetConfirmTimer);
+    resetConfirmTimer = setTimeout(resetConfirmState, 3000);
+    return;
+  }
+  resetConfirmState();
   progress = Engine.sanitizeProgress(null);
   removeStore(PROG_KEY);
   updateSubbarUI();
@@ -4495,23 +4797,27 @@ el('lvlNext').onclick = () => {
   refreshAllUI();
 };
 
-el('bpmDown').onclick = () => {
-  recordBpm = Math.max(Engine.MIN_BPM, recordBpm - 4);
-  if (customGroove) customGroove = null;
-  rawRecordHits = [];
+function adjustRecordBpm(delta) {
+  const nextBpm = Engine.clamp(recordBpm + delta, Engine.MIN_BPM, Engine.MAX_BPM);
+  if (nextBpm === recordBpm) return;
+  cancelScheduled();
+  recordBpm = nextBpm;
+  session = null;
   activeHits = [];
-  setPhase('idle');
+  lastHitInfo = null;
+  currentCombo = 0;
+  if (customGroove && customGroove.events.length > 0) {
+    customGroove = Engine.scaleGrooveBpm(customGroove, recordBpm);
+    setPhase('recReady');
+  } else {
+    rawRecordHits = [];
+    setPhase('idle');
+  }
   refreshAllUI();
-};
+}
 
-el('bpmUp').onclick = () => {
-  recordBpm = Math.min(Engine.MAX_BPM, recordBpm + 4);
-  if (customGroove) customGroove = null;
-  rawRecordHits = [];
-  activeHits = [];
-  setPhase('idle');
-  refreshAllUI();
-};
+el('bpmDown').onclick = () => adjustRecordBpm(-4);
+el('bpmUp').onclick = () => adjustRecordBpm(4);
 
 el('exitShared').onclick = () => {
   sharedGroove = null;
@@ -4523,7 +4829,11 @@ el('exitShared').onclick = () => {
 
 el('primaryBtn').onclick = () => {
   if (mode === 'record') {
-    startRecording();
+    if (customGroove && customGroove.events.length > 0) {
+      startListenAndEcho();
+    } else {
+      startRecording();
+    }
     return;
   }
   if (phase === 'done' && mode === 'campaign' && levelIndex < Engine.LEVELS.length - 1 && session && session.stats && session.stats.accuracy >= 65) {
@@ -4538,15 +4848,29 @@ el('primaryBtn').onclick = () => {
 
 el('secondaryBtn').onclick = () => {
   if (mode === 'record') {
-    if (customGroove && customGroove.events.length > 0) {
+    if (phase === 'done' && session) {
+      replayDemoOnly();
+    } else if (customGroove && customGroove.events.length > 0) {
       previewCustomGroove();
-    } else {
-      rawRecordHits = [];
-      activeHits = [];
-      lastHitInfo = null;
-      setPhase('idle');
-      refreshAllUI();
     }
+    return;
+  }
+  if (phase === 'done') {
+    replayDemoOnly();
+  }
+};
+
+el('tertiaryBtn').onclick = () => {
+  if (mode === 'record') {
+    cancelScheduled();
+    customGroove = null;
+    rawRecordHits = [];
+    session = null;
+    activeHits = [];
+    lastHitInfo = null;
+    currentCombo = 0;
+    setPhase('idle');
+    refreshAllUI();
     return;
   }
   startListenAndEcho();

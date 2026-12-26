@@ -388,6 +388,31 @@
     };
   }
 
+  function scaleGrooveBpm(groove, newBpm) {
+    if (!groove || !Array.isArray(groove.events)) return null;
+    const oldBpm = Math.round(clamp(Number(groove.bpm) || 96, MIN_BPM, MAX_BPM));
+    const safeNewBpm = Math.round(clamp(Number(newBpm) || oldBpm, MIN_BPM, MAX_BPM));
+    const bars = groove.bars === 2 ? 2 : 1;
+    const ratio = oldBpm / safeNewBpm;
+    const maxMs = Math.round(barDurationMs(safeNewBpm) * bars);
+    const events = sortEvents(
+      groove.events
+        .filter(ev => ev && Object.hasOwn(VOICE_INDEX, ev.voice) && Number.isFinite(ev.timeMs))
+        .map(ev => ({
+          voice: ev.voice,
+          timeMs: clamp(Math.round(ev.timeMs * ratio), 0, Math.max(0, maxMs - 1))
+        }))
+    ).slice(0, MAX_EVENTS);
+    return {
+      id: groove.id || 'custom',
+      nameKey: groove.nameKey || 'customTitle',
+      bpm: safeNewBpm,
+      bars,
+      subdivision: groove.subdivision === 12 ? 12 : 16,
+      events
+    };
+  }
+
   function createJudgeSession(groove) {
     const targetEvents = sortEvents(groove.events || []).map((ev, index) => ({
       index,
@@ -588,6 +613,7 @@
     decodeGroove,
     parseHashGroove,
     normalizeRecordedHits,
+    scaleGrooveBpm,
     createJudgeSession,
     judgeHit,
     finalizeSession,

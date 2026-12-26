@@ -57,7 +57,7 @@ function saveProgress() {
 
 // Game State
 let mode = 'campaign'; // 'campaign' | 'daily' | 'record' | 'shared'
-let phase = 'idle';    // 'idle' | 'listen' | 'countin' | 'echo' | 'done' | 'recwait' | 'rec' | 'recReady' | 'preview'
+let phase = 'idle';    // 'idle' | 'listen' | 'countin' | 'echo' | 'done' | 'replay' | 'recwait' | 'rec' | 'recReady' | 'preview'
 let levelIndex = 0;
 let recordBpm = 96;
 let customGroove = null;
@@ -69,11 +69,11 @@ let session = null;
 let runToken = 0;
 let timers = [];
 let rafId = 0;
-let phaseStartMs = 0;
-let phaseDurationMs = 0;
 let audioEpochSec = null;
 let perfEpochMs = 0;
 let toastTimer = 0;
+let resetConfirmTimer = 0;
+let resetConfirming = false;
 let lastHitInfo = null; // { grade, deltaMs }
 let currentCombo = 0;
 let activeHits = [];    // rendered dots on timeline
@@ -96,8 +96,16 @@ function showToast(text) {
   const node = el('toast');
   node.textContent = text;
   node.hidden = false;
+  if (typeof node.showPopover === 'function') {
+    try { node.showPopover(); } catch {}
+  }
   clearTimeout(toastTimer);
-  toastTimer = setTimeout(() => { node.hidden = true; }, 1900);
+  toastTimer = setTimeout(() => {
+    if (typeof node.hidePopover === 'function') {
+      try { node.hidePopover(); } catch {}
+    }
+    node.hidden = true;
+  }, 1900);
 }
 
 function getActiveGroove() {
@@ -124,6 +132,9 @@ function cancelScheduled() {
     cancelAnimationFrame(rafId);
     rafId = 0;
   }
+  audio.stopAll();
+  audioEpochSec = null;
+  perfEpochMs = 0;
   const head = el('tlPlayhead');
   if (head) head.setAttribute('opacity', '0');
 }
@@ -136,20 +147,23 @@ function scheduleTimeout(fn, delayMs, token) {
   timers.push(id);
 }
 
-function startPlayhead(durationMs, token) {
+function startPlayhead(durationMs, token, epochAudioSec, epochPerfMs) {
   const head = el('tlPlayhead');
-  const startPerf = performance.now();
+  const fallbackStart = Number.isFinite(epochPerfMs) ? epochPerfMs : performance.now();
   function tick() {
     if (token !== runToken) {
       head.setAttribute('opacity', '0');
       return;
     }
-    const elapsed = performance.now() - startPerf;
+    const aNow = audio.getAudioTimeSec();
+    const elapsed = (Number.isFinite(epochAudioSec) && aNow !== null)
+      ? (aNow - epochAudioSec) * 1000
+      : (performance.now() - fallbackStart);
     const ratio = Engine.clamp(elapsed / Math.max(1, durationMs), 0, 1);
     const x = TL_LEFT + ratio * TL_WIDTH;
     head.setAttribute('x1', x.toFixed(1));
     head.setAttribute('x2', x.toFixed(1));
-    head.setAttribute('opacity', '0.85');
+    head.setAttribute('opacity', elapsed >= 0 ? '0.85' : '0');
     if (elapsed < durationMs) {
       rafId = requestAnimationFrame(tick);
     } else {
@@ -233,7 +247,7 @@ function renderTimeline() {
   }
 
   // Target note markers
-  const showGhost = (phase === 'echo' || phase === 'done');
+  const showGhost = (phase === 'echo' || phase === 'done' || phase === 'replay');
   const events = groove.events || [];
   events.forEach((ev, idx) => {
     const x = TL_LEFT + Engine.clamp(ev.timeMs / Math.max(1, totalMs), 0, 1) * TL_WIDTH;
@@ -272,8 +286,8 @@ function renderTimeline() {
     }));
   }
 
-  // Highlight missed targets in done phase
-  if (phase === 'done' && session && session.missed) {
+  // Highlight missed targets in done & replay phases
+  if ((phase === 'done' || phase === 'replay') && session && session.missed) {
     for (const m of session.missed) {
       const mx = TL_LEFT + Engine.clamp(m.targetTimeMs / Math.max(1, totalMs), 0, 1) * TL_WIDTH;
       const y = LANE_Y[m.voice];
@@ -292,10 +306,11 @@ function renderTimeline() {
 function pulseTargetMarker(idx) {
   const node = document.querySelector('[data-target="' + idx + '"]');
   if (!node) return;
+  const baseR = (phase === 'echo' || phase === 'done' || phase === 'replay') ? '7.5' : '8.5';
   node.setAttribute('r', '12.5');
   node.setAttribute('opacity', '1');
   setTimeout(() => {
-    node.setAttribute('r', '8.5');
+    node.setAttribute('r', baseR);
   }, 130);
 }
 
@@ -315,6 +330,9 @@ function formatSignedMs(ms) {
 }
 
 function updateDiagUI(stats) {
+  const isRecordOnly = mode === 'record' && !session && phase !== 'listen' && phase !== 'countin' && phase !== 'echo' && phase !== 'done' && phase !== 'replay';
+  el('diagRow').classList.toggle('record-mode', isRecordOnly);
+
   const lastCell = el('lastOffset').parentElement;
   if (lastHitInfo) {
     lastCell.setAttribute('data-grade', lastHitInfo.grade);
@@ -323,8 +341,12 @@ function updateDiagUI(stats) {
   } else {
     lastCell.removeAttribute('data-grade');
     el('lastGrade').textContent = tr('hitsLabel');
-    el('lastOffset').textContent = mode === 'record' ? String(activeHits.length) : '—';
+    const recHits = customGroove ? customGroove.events.length : activeHits.length;
+    el('lastOffset').textContent = isRecordOnly ? String(recHits) + ' / ' + Engine.MAX_EVENTS : '—';
   }
+
+  const idleHint = el('resultIdleHint');
+  const statsWrap = el('resultStatsWrap');
 
   if (stats) {
     el('statAcc').textContent = stats.accuracy + '%';
@@ -334,8 +356,8 @@ function updateDiagUI(stats) {
     } else {
       el('statAvg').textContent = '—';
     }
-    const banner = el('resultBanner');
-    banner.hidden = false;
+    idleHint.hidden = true;
+    statsWrap.hidden = false;
     el('resultRank').textContent = stats.rank;
     el('resultRank').setAttribute('data-rank', stats.rank);
     el('resultBreakdown').textContent = 'P ' + stats.perfect + ' · G ' + stats.good + ' · M ' + stats.miss + ' · X ' + stats.extra;
@@ -344,7 +366,9 @@ function updateDiagUI(stats) {
     el('statAcc').textContent = '—';
     el('statCombo').textContent = String(currentCombo);
     el('statAvg').textContent = '—';
-    el('resultBanner').hidden = true;
+    statsWrap.hidden = true;
+    idleHint.hidden = false;
+    idleHint.textContent = isRecordOnly ? tr('recHint') : tr('windowHint');
   }
 }
 
@@ -391,7 +415,9 @@ function updateSubbarUI() {
   }
 
   const shareable = (groove.events && groove.events.length > 0);
-  el('shareBtn').disabled = !shareable;
+  const shareBtn = el('shareBtn');
+  shareBtn.disabled = !shareable;
+  shareBtn.classList.toggle('ready', shareable && (phase === 'done' || phase === 'recReady'));
 }
 
 function updatePhaseUI() {
@@ -401,6 +427,7 @@ function updatePhaseUI() {
   else if (phase === 'countin') labelKey = 'phaseCountIn';
   else if (phase === 'echo') labelKey = 'phaseEcho';
   else if (phase === 'done') labelKey = 'phaseDone';
+  else if (phase === 'replay') labelKey = 'phaseReplay';
   else if (phase === 'recwait') labelKey = 'phaseRecWait';
   else if (phase === 'rec') labelKey = 'phaseRec';
   else if (phase === 'recReady') labelKey = 'phaseRecReady';
@@ -410,34 +437,46 @@ function updatePhaseUI() {
   const primary = el('primaryBtn');
   const pLabel = el('primaryLabel');
   const secondary = el('secondaryBtn');
+  const tertiary = el('tertiaryBtn');
   primary.classList.toggle('recording', phase === 'rec' || phase === 'recwait');
 
   if (mode === 'record') {
-    const busy = phase === 'recwait' || phase === 'rec' || phase === 'preview';
+    const hasCustom = Boolean(customGroove && customGroove.events.length > 0);
+    const busy = phase === 'recwait' || phase === 'rec' || phase === 'preview' || phase === 'listen' || phase === 'countin' || phase === 'echo' || phase === 'replay';
     primary.disabled = busy;
-    pLabel.textContent = tr('btnRec');
-    if (customGroove && customGroove.events.length > 0) {
-      secondary.textContent = tr('btnPreview');
+    if (hasCustom) {
+      pLabel.textContent = tr('btnTest');
+      secondary.hidden = false;
+      secondary.textContent = phase === 'done' || phase === 'replay' ? tr('btnReplay') : tr('btnPreview');
       secondary.disabled = busy;
+      tertiary.hidden = false;
+      tertiary.textContent = tr('clear');
+      tertiary.disabled = busy;
     } else {
-      secondary.textContent = tr('clear');
-      secondary.disabled = busy || rawRecordHits.length === 0;
+      pLabel.textContent = tr('btnRec');
+      secondary.hidden = true;
+      secondary.disabled = true;
+      tertiary.hidden = true;
+      tertiary.disabled = true;
     }
   } else {
-    const busy = phase === 'listen' || phase === 'countin' || phase === 'echo';
+    const busy = phase === 'listen' || phase === 'countin' || phase === 'echo' || phase === 'replay';
     primary.disabled = busy;
-    if (phase === 'done' && mode === 'campaign' && levelIndex < Engine.LEVELS.length - 1 && session && session.stats && session.stats.accuracy >= 65) {
-      pLabel.textContent = tr('btnNext');
-      secondary.textContent = tr('btnRetry');
-      secondary.disabled = false;
-    } else if (phase === 'done') {
-      pLabel.textContent = tr('btnRetry');
-      secondary.textContent = tr('btnReplay');
-      secondary.disabled = false;
-    } else {
-      pLabel.textContent = mode === 'shared' ? tr('btnPlayChallenge') : tr('btnListen');
+    if (phase === 'done' || phase === 'replay') {
+      const canAdvance = mode === 'campaign' && levelIndex < Engine.LEVELS.length - 1 && session && session.stats && session.stats.accuracy >= 65;
+      pLabel.textContent = canAdvance ? tr('btnNext') : tr('btnRetry');
+      secondary.hidden = false;
       secondary.textContent = tr('btnReplay');
       secondary.disabled = busy;
+      tertiary.hidden = !canAdvance;
+      tertiary.textContent = tr('btnRetry');
+      tertiary.disabled = busy;
+    } else {
+      pLabel.textContent = mode === 'shared' ? tr('btnPlayChallenge') : tr('btnListen');
+      secondary.hidden = true;
+      secondary.disabled = true;
+      tertiary.hidden = true;
+      tertiary.disabled = true;
     }
   }
 }
@@ -456,17 +495,19 @@ function refreshAllUI() {
   updateMuteUI();
   el('metroToggle').checked = metroEnabled;
   renderTimeline();
-  updateDiagUI(session && phase === 'done' ? session.stats : null);
+  updateDiagUI(session && (phase === 'done' || phase === 'replay') ? session.stats : null);
 }
 
 // Round Orchestration
-function startListenAndEcho() {
-  audio.unlock();
+async function startListenAndEcho() {
   const groove = getActiveGroove();
   if (!groove.events || groove.events.length === 0) return;
 
   cancelScheduled();
   const token = runToken;
+  await audio.unlock();
+  if (token !== runToken) return;
+
   session = Engine.createJudgeSession(groove);
   activeHits = [];
   lastHitInfo = null;
@@ -477,6 +518,14 @@ function startListenAndEcho() {
   const leadSec = 0.08;
   const ctxTime = audio.getAudioTimeSec();
   const baseAudioSec = ctxTime !== null ? ctxTime + leadSec : null;
+  const basePerfMs = performance.now() + leadSec * 1000;
+
+  const countInStartMs = totalMs;
+  const echoStartOffsetMs = countInStartMs + beatMs * 4;
+
+  // Pre-anchor echo beat-1 zero point so early taps during late count-in (-130ms) register accurately.
+  audioEpochSec = baseAudioSec !== null ? baseAudioSec + echoStartOffsetMs / 1000 : null;
+  perfEpochMs = basePerfMs + echoStartOffsetMs;
 
   setPhase('listen');
   updateSubbarUI();
@@ -485,7 +534,7 @@ function startListenAndEcho() {
 
   // Play AI Demo groove with WebAudio lookahead scheduling
   scheduleTimeout(() => {
-    startPlayhead(totalMs, token);
+    startPlayhead(totalMs, token, baseAudioSec, basePerfMs);
   }, leadSec * 1000, token);
 
   groove.events.forEach((ev, idx) => {
@@ -501,7 +550,6 @@ function startListenAndEcho() {
   });
 
   // Subtle count-in (4 beats) transitioning smoothly into player's echo turn
-  const countInStartMs = totalMs;
   scheduleTimeout(() => {
     setPhase('countin');
     renderTimeline();
@@ -519,15 +567,10 @@ function startListenAndEcho() {
     }, leadSec * 1000 + tMs, token);
   }
 
-  const echoStartOffsetMs = countInStartMs + beatMs * 4;
   scheduleTimeout(() => {
-    audioEpochSec = baseAudioSec !== null ? baseAudioSec + echoStartOffsetMs / 1000 : null;
-    perfEpochMs = performance.now();
-    phaseStartMs = perfEpochMs;
-    phaseDurationMs = totalMs;
     setPhase('echo');
     renderTimeline();
-    startPlayhead(totalMs, token);
+    startPlayhead(totalMs, token, audioEpochSec, perfEpochMs);
 
     if (metroEnabled) {
       const totalBeats = 4 * (groove.bars || 1);
@@ -548,6 +591,49 @@ function startListenAndEcho() {
   }, leadSec * 1000 + echoStartOffsetMs + totalMs + 170, token);
 }
 
+// Replay only the reference demo while preserving the player's last hit overlay & score banner
+async function replayDemoOnly() {
+  const groove = (session && session.groove) ? session.groove : getActiveGroove();
+  if (!groove.events || groove.events.length === 0) return;
+
+  cancelScheduled();
+  const token = runToken;
+  await audio.unlock();
+  if (token !== runToken) return;
+
+  const totalMs = Engine.totalDurationMs(groove);
+  const leadSec = 0.06;
+  const ctxTime = audio.getAudioTimeSec();
+  const baseAudioSec = ctxTime !== null ? ctxTime + leadSec : null;
+  const basePerfMs = performance.now() + leadSec * 1000;
+
+  setPhase('replay');
+  renderTimeline();
+  updateDiagUI(session ? session.stats : null);
+
+  scheduleTimeout(() => {
+    startPlayhead(totalMs, token, baseAudioSec, basePerfMs);
+  }, leadSec * 1000, token);
+
+  groove.events.forEach((ev, idx) => {
+    if (baseAudioSec !== null) {
+      audio.playVoice(ev.voice, baseAudioSec + ev.timeMs / 1000);
+    } else {
+      scheduleTimeout(() => audio.playVoice(ev.voice), leadSec * 1000 + ev.timeMs, token);
+    }
+    scheduleTimeout(() => {
+      flashPad(ev.voice);
+      pulseTargetMarker(idx);
+    }, leadSec * 1000 + ev.timeMs, token);
+  });
+
+  scheduleTimeout(() => {
+    setPhase('done');
+    renderTimeline();
+    updateDiagUI(session ? session.stats : null);
+  }, leadSec * 1000 + totalMs + 120, token);
+}
+
 function finishEchoRound() {
   if (!session) return;
   const stats = Engine.finalizeSession(session);
@@ -564,9 +650,6 @@ function finishEchoRound() {
         rank: stats.rank,
         meanAbs: stats.meanAbsMs
       };
-      if (stats.accuracy >= 65 && levelIndex + 2 > progress.unlocked) {
-        progress.unlocked = Math.min(Engine.LEVELS.length, levelIndex + 2);
-      }
       saveProgress();
     }
   } else if (mode === 'daily' && groove.dateKey) {
@@ -586,10 +669,13 @@ function finishEchoRound() {
   renderTimeline();
 }
 
-function startRecording() {
-  audio.unlock();
+async function startRecording() {
   cancelScheduled();
   const token = runToken;
+  await audio.unlock();
+  if (token !== runToken) return;
+
+  session = null;
   rawRecordHits = [];
   activeHits = [];
   lastHitInfo = null;
@@ -600,6 +686,12 @@ function startRecording() {
   const leadSec = 0.08;
   const ctxTime = audio.getAudioTimeSec();
   const baseAudioSec = ctxTime !== null ? ctxTime + leadSec : null;
+  const basePerfMs = performance.now() + leadSec * 1000;
+  const recStartMs = beatMs * 4;
+
+  // Pre-anchor recording beat-1 zero point so early beat-1 hits during count-in are captured.
+  audioEpochSec = baseAudioSec !== null ? baseAudioSec + recStartMs / 1000 : null;
+  perfEpochMs = basePerfMs + recStartMs;
 
   setPhase('recwait');
   updateSubbarUI();
@@ -615,12 +707,9 @@ function startRecording() {
     }, leadSec * 1000 + tMs, token);
   }
 
-  const recStartMs = beatMs * 4;
   scheduleTimeout(() => {
-    audioEpochSec = baseAudioSec !== null ? baseAudioSec + recStartMs / 1000 : null;
-    perfEpochMs = performance.now();
     setPhase('rec');
-    startPlayhead(barMs, token);
+    startPlayhead(barMs, token, audioEpochSec, perfEpochMs);
 
     for (let b = 0; b < 4; b++) {
       if (audioEpochSec !== null) audio.triggerClick(audioEpochSec + (b * beatMs) / 1000, b === 0);
@@ -638,23 +727,27 @@ function startRecording() {
       setPhase('recReady');
     }
     updateSubbarUI();
+    updateDiagUI(null);
     renderTimeline();
   }, leadSec * 1000 + recStartMs + barMs + 140, token);
 }
 
-function previewCustomGroove() {
+async function previewCustomGroove() {
   if (!customGroove || !customGroove.events.length) return;
-  audio.unlock();
   cancelScheduled();
   const token = runToken;
+  await audio.unlock();
+  if (token !== runToken) return;
+
   const totalMs = Engine.totalDurationMs(customGroove);
   const leadSec = 0.06;
   const ctxTime = audio.getAudioTimeSec();
   const baseAudioSec = ctxTime !== null ? ctxTime + leadSec : null;
+  const basePerfMs = performance.now() + leadSec * 1000;
 
   setPhase('preview');
   renderTimeline();
-  scheduleTimeout(() => startPlayhead(totalMs, token), leadSec * 1000, token);
+  scheduleTimeout(() => startPlayhead(totalMs, token, baseAudioSec, basePerfMs), leadSec * 1000, token);
 
   customGroove.events.forEach((ev, idx) => {
     if (baseAudioSec !== null) audio.playVoice(ev.voice, baseAudioSec + ev.timeMs / 1000);
@@ -667,6 +760,7 @@ function previewCustomGroove() {
 
   scheduleTimeout(() => {
     setPhase('recReady');
+    updateSubbarUI();
     renderTimeline();
   }, leadSec * 1000 + totalMs + 120, token);
 }
@@ -677,10 +771,10 @@ function triggerPad(voice) {
   audio.playVoice(voice);
   flashPad(voice);
 
-  if (phase === 'echo' && session) {
+  if ((phase === 'echo' || phase === 'countin') && session) {
     const elapsedMs = getElapsedFromEpochMs();
-    if (elapsedMs >= -130 && elapsedMs <= session.durationMs + 170) {
-      const record = Engine.judgeHit(session, voice, Math.max(0, elapsedMs));
+    if (elapsedMs >= -Engine.WINDOWS.miss && elapsedMs <= session.durationMs + 170) {
+      const record = Engine.judgeHit(session, voice, elapsedMs);
       if (record) {
         activeHits.push(record);
         lastHitInfo = { grade: record.grade, deltaMs: record.deltaMs };
@@ -690,7 +784,7 @@ function triggerPad(voice) {
         updateDiagUI(null);
       }
     }
-  } else if (phase === 'rec') {
+  } else if (phase === 'rec' || phase === 'recwait') {
     const elapsedMs = getElapsedFromEpochMs();
     const barMs = Engine.barDurationMs(recordBpm);
     if (elapsedMs >= -80 && elapsedMs <= barMs + 100 && rawRecordHits.length < Engine.MAX_EVENTS) {
@@ -698,7 +792,7 @@ function triggerPad(voice) {
       rawRecordHits.push(hit);
       activeHits.push(hit);
       el('recCount').textContent = rawRecordHits.length + ' / ' + Engine.MAX_EVENTS;
-      el('lastOffset').textContent = String(rawRecordHits.length);
+      el('lastOffset').textContent = rawRecordHits.length + ' / ' + Engine.MAX_EVENTS;
       renderTimeline();
     }
   }
@@ -803,8 +897,25 @@ language.onchange = () => {
 };
 window.addEventListener('languagechange', () => { if (!choice) translate(); });
 
-el('help').onclick = () => dialog.showModal();
-el('close').onclick = () => dialog.close();
+function resetConfirmState() {
+  resetConfirming = false;
+  clearTimeout(resetConfirmTimer);
+  const btn = el('resetProgress');
+  if (btn) {
+    btn.classList.remove('confirming');
+    btn.textContent = tr('resetProgress');
+  }
+}
+
+el('help').onclick = () => {
+  resetConfirmState();
+  dialog.showModal();
+};
+el('close').onclick = () => {
+  resetConfirmState();
+  dialog.close();
+};
+dialog.addEventListener('close', resetConfirmState);
 el('muteBtn').onclick = () => {
   muted = !muted;
   audio.unlock();
@@ -819,6 +930,16 @@ el('metroToggle').onchange = () => {
 };
 
 el('resetProgress').onclick = () => {
+  const btn = el('resetProgress');
+  if (!resetConfirming) {
+    resetConfirming = true;
+    btn.classList.add('confirming');
+    btn.textContent = tr('resetConfirm');
+    clearTimeout(resetConfirmTimer);
+    resetConfirmTimer = setTimeout(resetConfirmState, 3000);
+    return;
+  }
+  resetConfirmState();
   progress = Engine.sanitizeProgress(null);
   removeStore(PROG_KEY);
   updateSubbarUI();
@@ -854,23 +975,27 @@ el('lvlNext').onclick = () => {
   refreshAllUI();
 };
 
-el('bpmDown').onclick = () => {
-  recordBpm = Math.max(Engine.MIN_BPM, recordBpm - 4);
-  if (customGroove) customGroove = null;
-  rawRecordHits = [];
+function adjustRecordBpm(delta) {
+  const nextBpm = Engine.clamp(recordBpm + delta, Engine.MIN_BPM, Engine.MAX_BPM);
+  if (nextBpm === recordBpm) return;
+  cancelScheduled();
+  recordBpm = nextBpm;
+  session = null;
   activeHits = [];
-  setPhase('idle');
+  lastHitInfo = null;
+  currentCombo = 0;
+  if (customGroove && customGroove.events.length > 0) {
+    customGroove = Engine.scaleGrooveBpm(customGroove, recordBpm);
+    setPhase('recReady');
+  } else {
+    rawRecordHits = [];
+    setPhase('idle');
+  }
   refreshAllUI();
-};
+}
 
-el('bpmUp').onclick = () => {
-  recordBpm = Math.min(Engine.MAX_BPM, recordBpm + 4);
-  if (customGroove) customGroove = null;
-  rawRecordHits = [];
-  activeHits = [];
-  setPhase('idle');
-  refreshAllUI();
-};
+el('bpmDown').onclick = () => adjustRecordBpm(-4);
+el('bpmUp').onclick = () => adjustRecordBpm(4);
 
 el('exitShared').onclick = () => {
   sharedGroove = null;
@@ -882,7 +1007,11 @@ el('exitShared').onclick = () => {
 
 el('primaryBtn').onclick = () => {
   if (mode === 'record') {
-    startRecording();
+    if (customGroove && customGroove.events.length > 0) {
+      startListenAndEcho();
+    } else {
+      startRecording();
+    }
     return;
   }
   if (phase === 'done' && mode === 'campaign' && levelIndex < Engine.LEVELS.length - 1 && session && session.stats && session.stats.accuracy >= 65) {
@@ -897,15 +1026,29 @@ el('primaryBtn').onclick = () => {
 
 el('secondaryBtn').onclick = () => {
   if (mode === 'record') {
-    if (customGroove && customGroove.events.length > 0) {
+    if (phase === 'done' && session) {
+      replayDemoOnly();
+    } else if (customGroove && customGroove.events.length > 0) {
       previewCustomGroove();
-    } else {
-      rawRecordHits = [];
-      activeHits = [];
-      lastHitInfo = null;
-      setPhase('idle');
-      refreshAllUI();
     }
+    return;
+  }
+  if (phase === 'done') {
+    replayDemoOnly();
+  }
+};
+
+el('tertiaryBtn').onclick = () => {
+  if (mode === 'record') {
+    cancelScheduled();
+    customGroove = null;
+    rawRecordHits = [];
+    session = null;
+    activeHits = [];
+    lastHitInfo = null;
+    currentCombo = 0;
+    setPhase('idle');
+    refreshAllUI();
     return;
   }
   startListenAndEcho();

@@ -4,15 +4,24 @@
   function createAudioEngine() {
     let ctx = null;
     let master = null;
+    let compressor = null;
+    let scheduleBus = null;
     let noiseBuffer = null;
     let muted = false;
+
+    function createScheduleBus(c) {
+      const bus = c.createGain();
+      bus.gain.setValueAtTime(1, c.currentTime);
+      bus.connect(compressor);
+      return bus;
+    }
 
     function ensureContext() {
       if (ctx) return ctx;
       const AudioCtor = root.AudioContext || root.webkitAudioContext;
       if (!AudioCtor) return null;
       ctx = new AudioCtor({ latencyHint: 'interactive' });
-      const compressor = ctx.createDynamicsCompressor();
+      compressor = ctx.createDynamicsCompressor();
       compressor.threshold.setValueAtTime(-10, ctx.currentTime);
       compressor.knee.setValueAtTime(16, ctx.currentTime);
       compressor.ratio.setValueAtTime(6, ctx.currentTime);
@@ -24,8 +33,7 @@
       compressor.connect(master);
       master.connect(ctx.destination);
 
-      // Keep reference via internal closure
-      ensureContext._bus = compressor;
+      scheduleBus = createScheduleBus(ctx);
 
       // Pre-generate deterministic noise buffer (0.3s) for snappy snare and hi-hat.
       const sampleCount = Math.floor(ctx.sampleRate * 0.3);
@@ -39,13 +47,28 @@
       return ctx;
     }
 
+    function stopAll() {
+      if (!ctx || !compressor) return;
+      if (scheduleBus) {
+        try {
+          scheduleBus.gain.cancelScheduledValues(ctx.currentTime);
+          scheduleBus.gain.setValueAtTime(0, ctx.currentTime);
+          scheduleBus.disconnect();
+        } catch {}
+      }
+      scheduleBus = createScheduleBus(ctx);
+    }
+
     function unlock() {
       const c = ensureContext();
-      if (!c) return null;
-      if (c.state === 'suspended') {
-        c.resume().catch(() => {});
+      if (!c) return Promise.resolve(null);
+      if (c.state === 'suspended' && typeof c.resume === 'function') {
+        return Promise.race([
+          c.resume().then(() => c).catch(() => c),
+          new Promise(resolve => setTimeout(() => resolve(c), 120))
+        ]);
       }
-      return c;
+      return Promise.resolve(c);
     }
 
     function setMuted(flag) {
@@ -64,9 +87,15 @@
       return null;
     }
 
+    function getOutputNode(scheduled) {
+      if (scheduled && scheduleBus) return scheduleBus;
+      return compressor;
+    }
+
     function triggerKick(atTime) {
       const c = ensureContext();
-      if (!c || !ensureContext._bus || muted) return;
+      const dest = getOutputNode(Number.isFinite(atTime));
+      if (!c || !dest || muted) return;
       const t = Number.isFinite(atTime) ? Math.max(c.currentTime, atTime) : c.currentTime;
 
       // Deep punchy sine body
@@ -82,7 +111,7 @@
       gain.gain.exponentialRampToValueAtTime(0.001, t + 0.34);
 
       osc.connect(gain);
-      gain.connect(ensureContext._bus);
+      gain.connect(dest);
       osc.start(t);
       osc.stop(t + 0.36);
 
@@ -95,14 +124,15 @@
       clickGain.gain.setValueAtTime(0.32, t);
       clickGain.gain.exponentialRampToValueAtTime(0.001, t + 0.018);
       click.connect(clickGain);
-      clickGain.connect(ensureContext._bus);
+      clickGain.connect(dest);
       click.start(t);
       click.stop(t + 0.022);
     }
 
     function triggerSnare(atTime) {
       const c = ensureContext();
-      if (!c || !ensureContext._bus || !noiseBuffer || muted) return;
+      const dest = getOutputNode(Number.isFinite(atTime));
+      if (!c || !dest || !noiseBuffer || muted) return;
       const t = Number.isFinite(atTime) ? Math.max(c.currentTime, atTime) : c.currentTime;
 
       // Snappy filtered noise wire burst
@@ -123,7 +153,7 @@
       noise.connect(filter);
       filter.connect(hp);
       hp.connect(nGain);
-      nGain.connect(ensureContext._bus);
+      nGain.connect(dest);
       noise.start(t);
       noise.stop(t + 0.18);
 
@@ -136,14 +166,15 @@
       bGain.gain.setValueAtTime(0.55, t);
       bGain.gain.exponentialRampToValueAtTime(0.001, t + 0.095);
       body.connect(bGain);
-      bGain.connect(ensureContext._bus);
+      bGain.connect(dest);
       body.start(t);
       body.stop(t + 0.11);
     }
 
     function triggerHiHat(atTime) {
       const c = ensureContext();
-      if (!c || !ensureContext._bus || !noiseBuffer || muted) return;
+      const dest = getOutputNode(Number.isFinite(atTime));
+      if (!c || !dest || !noiseBuffer || muted) return;
       const t = Number.isFinite(atTime) ? Math.max(c.currentTime, atTime) : c.currentTime;
 
       const noise = c.createBufferSource();
@@ -163,14 +194,15 @@
       noise.connect(hp);
       hp.connect(bp);
       bp.connect(gain);
-      gain.connect(ensureContext._bus);
+      gain.connect(dest);
       noise.start(t);
       noise.stop(t + 0.075);
     }
 
     function triggerClick(atTime, accented) {
       const c = ensureContext();
-      if (!c || !ensureContext._bus || muted) return;
+      const dest = getOutputNode(true);
+      if (!c || !dest || muted) return;
       const t = Number.isFinite(atTime) ? Math.max(c.currentTime, atTime) : c.currentTime;
       const osc = c.createOscillator();
       const gain = c.createGain();
@@ -179,7 +211,7 @@
       gain.gain.setValueAtTime(accented ? 0.14 : 0.085, t);
       gain.gain.exponentialRampToValueAtTime(0.001, t + 0.028);
       osc.connect(gain);
-      gain.connect(ensureContext._bus);
+      gain.connect(dest);
       osc.start(t);
       osc.stop(t + 0.032);
     }
@@ -192,6 +224,7 @@
 
     return {
       unlock,
+      stopAll,
       setMuted,
       isMuted,
       getAudioTimeSec,

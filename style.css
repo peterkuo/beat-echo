@@ -181,7 +181,7 @@ button:active:not(:disabled) {
 .tab {
   flex: 1 1 0;
   min-width: 0;
-  min-height: 38px;
+  min-height: 44px;
   padding: 4px 6px;
   font-size: 0.86rem;
   font-weight: 600;
@@ -211,6 +211,12 @@ button:active:not(:disabled) {
   background: var(--surface);
   border: 1px solid var(--line);
   white-space: nowrap;
+}
+
+.chip-btn.ready {
+  border-color: var(--accent);
+  background: var(--accent);
+  color: var(--surface);
 }
 
 /* Subbar */
@@ -266,10 +272,10 @@ button:active:not(:disabled) {
 }
 
 .step-btn {
-  width: 38px;
-  min-width: 38px;
-  height: 38px;
-  min-height: 38px;
+  width: 44px;
+  min-width: 44px;
+  height: 44px;
+  min-height: 44px;
   padding: 0;
   font-size: 1.25rem;
   line-height: 1;
@@ -277,8 +283,8 @@ button:active:not(:disabled) {
 }
 
 .mini-btn {
-  min-height: 36px;
-  padding: 4px 10px;
+  min-height: 44px;
+  padding: 4px 12px;
   font-size: 0.82rem;
   font-weight: 600;
 }
@@ -336,6 +342,7 @@ button:active:not(:disabled) {
 }
 
 .phase-dot[data-phase="listen"],
+.phase-dot[data-phase="replay"],
 .phase-dot[data-phase="preview"] { background: var(--snare) }
 .phase-dot[data-phase="countin"],
 .phase-dot[data-phase="recwait"] { background: var(--good) }
@@ -381,6 +388,14 @@ button:active:not(:disabled) {
   gap: 6px;
 }
 
+.diag-row.record-mode {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.diag-row.record-mode .diag-score-cell {
+  display: none;
+}
+
 .diag-cell {
   background: var(--bg);
   border: 1px solid var(--line);
@@ -422,8 +437,8 @@ button:active:not(:disabled) {
 .result-banner {
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  gap: 8px;
+  justify-content: center;
+  min-height: 42px;
   padding: 6px 10px;
   border-radius: 10px;
   background: var(--bg);
@@ -431,7 +446,26 @@ button:active:not(:disabled) {
   font-size: 0.84rem;
 }
 
-.result-banner[hidden] {
+.result-idle {
+  color: var(--muted);
+  font-size: 0.78rem;
+  font-weight: 600;
+  text-align: center;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.result-stats-wrap {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  width: 100%;
+  min-width: 0;
+}
+
+.result-stats-wrap[hidden] {
   display: none;
 }
 
@@ -500,6 +534,10 @@ button:active:not(:disabled) {
   font-size: 0.92rem;
   background: var(--surface-sunk);
   border: 1px solid var(--line);
+}
+
+.btn-compact {
+  flex: 0.85 1 0;
 }
 
 /* 3 Giant Tactile Drum Pads */
@@ -609,9 +647,12 @@ button:active:not(:disabled) {
   .pad-key { display: none }
 }
 
-/* Toast */
+/* Toast (Top Layer via popover="manual") */
 .toast {
   position: fixed;
+  inset: auto;
+  margin: 0;
+  border: 0;
   bottom: max(20px, env(safe-area-inset-bottom));
   left: 50%;
   transform: translateX(-50%);
@@ -686,6 +727,12 @@ p { margin: 0.25rem 0 0.5rem; font-size: 0.92rem; line-height: 1.5 }
 .reset-btn {
   width: 100%;
   margin-top: 6px;
+}
+
+.reset-btn.confirming {
+  background: var(--miss);
+  border-color: var(--miss);
+  color: var(--surface);
 }
 
 #offline {
@@ -782,10 +829,9 @@ pre {
 @media (max-width: 480px) {
   .topbar { gap: 6px }
   #language { min-width: 4.9rem; max-width: 6.4rem; font-size: 0.8rem }
-  .chip-btn span { display: none }
-  .chip-btn { padding: 0; width: 44px; justify-content: center }
-  .stage { padding: 12px 10px; gap: 12px }
-  .pad { min-height: clamp(176px, 31dvh, 270px) }
+  .chip-btn { padding: 6px 10px; font-size: 0.8rem; gap: 4px }
+  .stage { padding: 10px 10px; gap: 8px }
+  .pad { min-height: clamp(148px, 25dvh, 224px) }
 }
 
 @media (prefers-reduced-motion: reduce) {

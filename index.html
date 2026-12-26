@@ -120,29 +120,32 @@
         </svg>
       </div>
 
-      <div class="diag-row" dir="ltr">
+      <div id="diagRow" class="diag-row" dir="ltr">
         <div class="diag-cell">
           <span class="diag-k" id="lastGrade" data-text="hitsLabel">HITS</span>
           <strong class="diag-v" id="lastOffset">—</strong>
         </div>
-        <div class="diag-cell">
+        <div class="diag-cell diag-score-cell">
           <span class="diag-k" data-text="accLabel">ACC</span>
           <strong class="diag-v" id="statAcc">—</strong>
         </div>
-        <div class="diag-cell">
+        <div class="diag-cell diag-score-cell">
           <span class="diag-k" data-text="comboLabel">COMBO</span>
           <strong class="diag-v" id="statCombo">0</strong>
         </div>
-        <div class="diag-cell">
+        <div class="diag-cell diag-score-cell">
           <span class="diag-k" data-text="avgLabel">AVG</span>
           <strong class="diag-v" id="statAvg">—</strong>
         </div>
       </div>
 
-      <div id="resultBanner" class="result-banner" hidden>
-        <span id="resultRank" class="rank-pill" dir="ltr">S</span>
-        <span id="resultBreakdown" class="result-counts mono" dir="ltr"></span>
-        <span id="resultScore" class="result-score mono" dir="ltr"></span>
+      <div id="resultBanner" class="result-banner">
+        <span id="resultIdleHint" class="result-idle" data-text="windowHint">Perfect ±25ms · Good ±60ms</span>
+        <div id="resultStatsWrap" class="result-stats-wrap" hidden>
+          <span id="resultRank" class="rank-pill" dir="ltr">S</span>
+          <span id="resultBreakdown" class="result-counts mono" dir="ltr"></span>
+          <span id="resultScore" class="result-score mono" dir="ltr"></span>
+        </div>
       </div>
 
       <div class="action-row">
@@ -152,7 +155,8 @@
           </svg>
           <span id="primaryLabel" data-text="btnListen">Listen</span>
         </button>
-        <button id="secondaryBtn" class="btn-secondary" type="button" data-text="btnReplay">Replay</button>
+        <button id="secondaryBtn" class="btn-secondary" type="button" data-text="btnReplay" hidden>Replay</button>
+        <button id="tertiaryBtn" class="btn-secondary btn-compact" type="button" hidden></button>
       </div>
     </section>
 
@@ -185,7 +189,7 @@
     </section>
   </main>
 
-  <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
+  <div id="toast" class="toast" popover="manual" role="status" aria-live="polite" hidden></div>
 
   <dialog aria-labelledby="guide">
     <form method="dialog">
