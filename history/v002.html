@@ -1,0 +1,4941 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data: blob:; media-src data: blob:; base-uri 'none'; form-action 'none'">
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="author" content="TaiOne">
+  <meta name="theme-color" content="#222825">
+  <meta name="description" content="Beat Echo — pocket two-thumb drum echo game: listen to a 3-voice syncopated groove, tap it back with millisecond timing, or share your own rhythm link.">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="Beat Echo">
+  <meta property="og:description" content="Listen to a 3-voice syncopated groove, tap it back with millisecond timing, or encode your own groove into a shareable URL.">
+  <title>Beat Echo</title>
+  <meta name="robots" content="noindex">
+  <style>
+:root {
+  --bg: #f4f1ea;
+  --surface: #fbfaf5;
+  --surface-sunk: #eae6dc;
+  --ink: #1f2522;
+  --muted: #58615c;
+  --line: #d6d1c5;
+  --accent: #232926;
+  --kick: #b84a32;
+  --kick-bg: #f4e4de;
+  --snare: #245b6e;
+  --snare-bg: #dfeaee;
+  --hihat: #8a6d1f;
+  --hihat-bg: #f2ebd6;
+  --ok: #236b47;
+  --good: #a06b11;
+  --miss: #b03a2e;
+  --radius: 14px;
+  --tap-min: 44px;
+  --top-gap: 40px;
+  font: 100%/1.45 system-ui, -apple-system, "Segoe UI", "PingFang TC", "Noto Sans TC", sans-serif;
+  background: var(--bg);
+  color: var(--ink);
+}
+
+@supports (height: 1svh) {
+  :root { --top-gap: clamp(22px, 4svh, 48px) }
+}
+@media (max-height: 500px) {
+  :root { --top-gap: 16px }
+}
+
+* { box-sizing: border-box }
+[hidden] { display: none !important }
+
+body {
+  margin: 0;
+  padding: calc(env(safe-area-inset-top, 0px) + var(--top-gap))
+           max(12px, env(safe-area-inset-right))
+           max(14px, env(safe-area-inset-bottom))
+           max(12px, env(safe-area-inset-left));
+  min-height: 100vh;
+  min-height: 100dvh;
+  display: grid;
+  justify-items: center;
+  overflow-x: clip;
+}
+
+main {
+  width: min(100%, 46rem);
+  min-width: 0;
+  display: grid;
+  grid-template-rows: auto auto auto auto 1fr;
+  gap: clamp(8px, 1.4vh, 14px);
+  align-content: start;
+}
+
+.mono {
+  font-variant-numeric: tabular-nums;
+}
+
+button, select, #offline {
+  min-width: 44px;
+  min-height: 44px;
+  font: inherit;
+  border: 0;
+  border-radius: 12px;
+  background: var(--surface-sunk);
+  color: inherit;
+  padding: 6px 10px;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+button:disabled {
+  opacity: 0.48;
+  cursor: default;
+}
+
+button:active:not(:disabled) {
+  filter: brightness(0.92);
+}
+
+:focus-visible {
+  outline: 3px solid #245b6e;
+  outline-offset: 2px;
+}
+
+/* Header */
+.topbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-width: 0;
+}
+
+.brand {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  line-height: 1.15;
+}
+
+.brand strong {
+  font-size: clamp(1rem, 3.6vw, 1.2rem);
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  overflow-wrap: anywhere;
+}
+
+.meta-line {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.76rem;
+  color: var(--muted);
+  white-space: nowrap;
+}
+
+.byline::before {
+  content: "·";
+  margin-inline-end: 6px;
+}
+
+.top-controls {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+}
+
+.icon-btn {
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: 700;
+  background: var(--surface);
+  border: 1px solid var(--line);
+}
+
+.icon-btn[aria-pressed="true"] {
+  background: var(--accent);
+  color: var(--surface);
+  border-color: var(--accent);
+}
+
+#language {
+  min-width: 5.5rem;
+  max-width: 7.4rem;
+  font-size: 0.86rem;
+  padding: 6px 8px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  white-space: nowrap;
+}
+
+/* Mode Row */
+.mode-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-width: 0;
+}
+
+.mode-tabs {
+  display: flex;
+  flex: 1 1 auto;
+  min-width: 0;
+  background: var(--surface-sunk);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 3px;
+  gap: 3px;
+}
+
+.tab {
+  flex: 1 1 0;
+  min-width: 0;
+  min-height: 44px;
+  padding: 4px 6px;
+  font-size: 0.86rem;
+  font-weight: 600;
+  border-radius: 9px;
+  background: transparent;
+  color: var(--muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.tab.active {
+  background: var(--surface);
+  color: var(--ink);
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.08);
+}
+
+.chip-btn {
+  flex: 0 0 auto;
+  min-height: 44px;
+  padding: 6px 11px;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 0.85rem;
+  font-weight: 600;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  white-space: nowrap;
+}
+
+.chip-btn.ready {
+  border-color: var(--accent);
+  background: var(--accent);
+  color: var(--surface);
+}
+
+/* Subbar */
+.subbar {
+  min-height: 46px;
+}
+
+.subbar-inner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-height: 46px;
+  padding: 4px 8px;
+  border-radius: 12px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+}
+
+.subbar-inner[hidden] {
+  display: none;
+}
+
+.subbar-info {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 6px;
+  min-width: 0;
+  flex: 1 1 auto;
+  text-align: center;
+}
+
+.subbar-title {
+  font-size: 0.92rem;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.badge {
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: var(--muted);
+  padding: 2px 7px;
+  border-radius: 999px;
+  background: var(--surface-sunk);
+  white-space: nowrap;
+}
+
+.badge:empty {
+  display: none;
+}
+
+.step-btn {
+  width: 44px;
+  min-width: 44px;
+  height: 44px;
+  min-height: 44px;
+  padding: 0;
+  font-size: 1.25rem;
+  line-height: 1;
+  background: var(--surface-sunk);
+}
+
+.mini-btn {
+  min-height: 44px;
+  padding: 4px 12px;
+  font-size: 0.82rem;
+  font-weight: 600;
+}
+
+.bpm-group {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.bpm-readout {
+  min-width: 5.2rem;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+  font-size: 0.94rem;
+}
+
+.bpm-readout small {
+  color: var(--muted);
+  font-size: 0.72rem;
+}
+
+/* Stage & Timeline */
+.stage {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  padding: clamp(10px, 1.8vw, 14px);
+  display: grid;
+  gap: 10px;
+  min-width: 0;
+}
+
+.stage-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-width: 0;
+}
+
+.phase-wrap {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  min-width: 0;
+}
+
+.phase-dot {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--muted);
+  flex-shrink: 0;
+}
+
+.phase-dot[data-phase="listen"],
+.phase-dot[data-phase="replay"],
+.phase-dot[data-phase="preview"] { background: var(--snare) }
+.phase-dot[data-phase="countin"],
+.phase-dot[data-phase="recwait"] { background: var(--good) }
+.phase-dot[data-phase="echo"],
+.phase-dot[data-phase="rec"] { background: var(--kick) }
+.phase-dot[data-phase="done"],
+.phase-dot[data-phase="recReady"] { background: var(--ok) }
+
+.phase-text {
+  font-size: 0.9rem;
+  font-weight: 600;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.stage-meta {
+  font-size: 0.76rem;
+  color: var(--muted);
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+.timeline-wrap {
+  width: 100%;
+  overflow: hidden;
+  border-radius: 10px;
+  border: 1px solid var(--line);
+  background: #f7f5ef;
+}
+
+#timeline {
+  display: block;
+  width: 100%;
+  height: auto;
+  max-height: 190px;
+}
+
+/* Live Millisecond Diagnostics */
+.diag-row {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 6px;
+}
+
+.diag-row.record-mode {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.diag-row.record-mode .diag-score-cell {
+  display: none;
+}
+
+.diag-cell {
+  background: var(--bg);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  padding: 6px 4px;
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  min-width: 0;
+}
+
+.diag-k {
+  font-size: 0.68rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  color: var(--muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.diag-v {
+  font-size: clamp(0.9rem, 2.8vw, 1.08rem);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.diag-cell[data-grade="perfect"] .diag-k,
+.diag-cell[data-grade="perfect"] .diag-v { color: var(--ok) }
+.diag-cell[data-grade="good"] .diag-k,
+.diag-cell[data-grade="good"] .diag-v { color: var(--good) }
+.diag-cell[data-grade="miss"] .diag-k,
+.diag-cell[data-grade="miss"] .diag-v,
+.diag-cell[data-grade="extra"] .diag-k,
+.diag-cell[data-grade="extra"] .diag-v { color: var(--miss) }
+
+.result-banner {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 42px;
+  padding: 6px 10px;
+  border-radius: 10px;
+  background: var(--bg);
+  border: 1px solid var(--line);
+  font-size: 0.84rem;
+}
+
+.result-idle {
+  color: var(--muted);
+  font-size: 0.78rem;
+  font-weight: 600;
+  text-align: center;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.result-stats-wrap {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  width: 100%;
+  min-width: 0;
+}
+
+.result-stats-wrap[hidden] {
+  display: none;
+}
+
+.rank-pill {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 8px;
+  font-weight: 800;
+  font-size: 0.96rem;
+  background: var(--accent);
+  color: var(--surface);
+  flex-shrink: 0;
+}
+
+.rank-pill[data-rank="S"] { background: var(--ok) }
+.rank-pill[data-rank="A"] { background: var(--snare) }
+.rank-pill[data-rank="B"] { background: var(--good) }
+.rank-pill[data-rank="C"],
+.rank-pill[data-rank="D"] { background: var(--miss) }
+
+.result-counts {
+  color: var(--muted);
+  font-weight: 600;
+  font-size: 0.78rem;
+  flex: 1 1 auto;
+  text-align: center;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.result-score {
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.action-row {
+  display: flex;
+  gap: 8px;
+}
+
+.btn-primary {
+  flex: 1.5 1 0;
+  min-height: 48px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  background: var(--accent);
+  color: var(--surface);
+  font-weight: 700;
+  font-size: 0.96rem;
+}
+
+.btn-primary.recording {
+  background: var(--kick);
+}
+
+.btn-secondary {
+  flex: 1 1 0;
+  min-height: 48px;
+  font-weight: 600;
+  font-size: 0.92rem;
+  background: var(--surface-sunk);
+  border: 1px solid var(--line);
+}
+
+.btn-compact {
+  flex: 0.85 1 0;
+}
+
+/* 3 Giant Tactile Drum Pads */
+.pads {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: clamp(8px, 2vw, 14px);
+  align-self: end;
+  width: 100%;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+}
+
+.pad {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: clamp(132px, 24dvh, 210px);
+  padding: 12px 6px;
+  border-radius: 18px;
+  border: 2px solid var(--line);
+  border-bottom-width: 6px;
+  background: var(--surface);
+  color: var(--ink);
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+  -webkit-tap-highlight-color: transparent;
+  transition: transform 45ms ease, background-color 80ms ease, border-color 80ms ease;
+}
+
+.pad-kick {
+  border-color: #d6b2a9;
+  color: var(--kick);
+  background: var(--kick-bg);
+}
+
+.pad-snare {
+  border-color: #abc5ce;
+  color: var(--snare);
+  background: var(--snare-bg);
+}
+
+.pad-hihat {
+  border-color: #d6c8a0;
+  color: var(--hihat);
+  background: var(--hihat-bg);
+}
+
+.pad.hit {
+  transform: translateY(3px);
+  border-bottom-width: 3px;
+}
+
+.pad-kick.hit {
+  background: var(--kick);
+  border-color: #8c3320;
+  color: var(--surface);
+}
+
+.pad-snare.hit {
+  background: var(--snare);
+  border-color: #163d4a;
+  color: var(--surface);
+}
+
+.pad-hihat.hit {
+  background: var(--hihat);
+  border-color: #634d11;
+  color: var(--surface);
+}
+
+.pad-glyph {
+  pointer-events: none;
+}
+
+.pad-name {
+  font-size: clamp(0.9rem, 2.8vw, 1.05rem);
+  font-weight: 700;
+  pointer-events: none;
+}
+
+.pad-key {
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 0.72rem;
+  font-weight: 700;
+  padding: 2px 7px;
+  border-radius: 6px;
+  background: rgba(255, 255, 255, 0.55);
+  color: inherit;
+  border: 1px solid currentColor;
+  opacity: 0.72;
+  pointer-events: none;
+}
+
+.pad.hit .pad-key {
+  background: rgba(255, 255, 255, 0.22);
+}
+
+@media (hover: none) and (pointer: coarse) {
+  .pad-key { display: none }
+}
+
+/* Toast (Top Layer via popover="manual") */
+.toast {
+  position: fixed;
+  inset: auto;
+  margin: 0;
+  border: 0;
+  bottom: max(20px, env(safe-area-inset-bottom));
+  left: 50%;
+  transform: translateX(-50%);
+  background: var(--accent);
+  color: var(--surface);
+  padding: 9px 16px;
+  border-radius: 999px;
+  font-size: 0.88rem;
+  font-weight: 600;
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.2);
+  pointer-events: none;
+  z-index: 40;
+  max-width: calc(100vw - 24px);
+  text-align: center;
+}
+
+.toast[hidden] {
+  display: none;
+}
+
+/* Help Dialog */
+dialog {
+  color: inherit;
+  width: min(92vw, 29rem);
+  max-height: 86dvh;
+  overflow: auto;
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  background: var(--surface);
+  padding: 18px;
+}
+
+dialog::backdrop {
+  background: rgba(26, 31, 28, 0.42);
+}
+
+dialog form {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 10px;
+}
+
+h2 { margin: 0; font-size: 1.15rem }
+h3 { margin: 0.9rem 0 0.25rem; font-size: 0.96rem }
+p { margin: 0.25rem 0 0.5rem; font-size: 0.92rem; line-height: 1.5 }
+
+.help-section {
+  border-bottom: 1px solid var(--line);
+  padding-bottom: 12px;
+  margin-bottom: 12px;
+}
+
+.toggle-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  cursor: pointer;
+  font-size: 0.92rem;
+}
+
+.toggle-row input {
+  width: 20px;
+  height: 20px;
+  min-width: 20px;
+  min-height: 20px;
+  accent-color: var(--accent);
+}
+
+.reset-btn {
+  width: 100%;
+  margin-top: 6px;
+}
+
+.reset-btn.confirming {
+  background: var(--miss);
+  border-color: var(--miss);
+  color: var(--surface);
+}
+
+#offline {
+  display: block;
+  margin-top: 0.85rem;
+  text-align: center;
+  text-decoration: none;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+#update[hidden] { display: none }
+#update {
+  width: 100%;
+  max-width: 100%;
+  padding: 8px 12px;
+  border-radius: 10px;
+  background: var(--surface-sunk);
+  overflow-wrap: anywhere;
+}
+#update:disabled { opacity: 0.6 }
+#updateStatus:not(:empty) { display: block; margin-block: 6px; font-size: 0.9rem }
+
+#versions {
+  margin-block: 1rem;
+  border-block: 1px solid var(--line);
+  overflow-wrap: anywhere;
+}
+#versions summary {
+  display: list-item;
+  margin: 0;
+  padding-block: 10px;
+  min-height: 44px;
+  font-weight: 600;
+  cursor: pointer;
+}
+#versions[open] { padding-bottom: 10px }
+#versions p { margin: 6px 0 10px; font-size: 0.9rem }
+.current-version { font-weight: 600; font-size: 0.9rem }
+#pastVersions { list-style: none; padding: 0; margin: 0 }
+#pastVersions li { display: flex; align-items: center; gap: 6px; padding: 8px 0; border-top: 1px solid var(--line); flex-wrap: wrap }
+#pastVersions div { flex: 1 0 6rem; font-weight: 600; font-variant-numeric: tabular-nums }
+#pastVersions time { display: block; font-weight: 400; font-size: 0.82rem; color: var(--muted) }
+#pastVersions a, #allVersions {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font: inherit;
+  color: inherit;
+  background: var(--surface-sunk);
+  text-decoration: none;
+  padding: 8px 12px;
+  border-radius: 12px;
+  min-width: 48px;
+  min-height: 44px;
+  text-align: center;
+  touch-action: manipulation;
+}
+#pastVersions span { display: flex; flex-wrap: wrap; gap: 6px; flex: 2 0 max-content; max-width: 100% }
+#pastVersions a { flex: 1 0 auto; min-width: 4rem; max-width: 100%; overflow-wrap: break-word }
+#allVersions { width: 100%; margin-top: 4px; cursor: pointer }
+#versions [hidden] { display: none }
+
+footer {
+  border-top: 1px solid var(--line);
+  margin-top: 1.2rem;
+  padding-top: 0.9rem;
+  font-size: 0.88rem;
+}
+
+.footer-links {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.15rem;
+}
+
+.footer-links a {
+  min-height: 44px;
+  display: inline-flex;
+  align-items: center;
+}
+
+footer a, summary {
+  color: var(--snare);
+  cursor: pointer;
+}
+
+pre {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+@media (max-width: 480px) {
+  .topbar { gap: 6px }
+  #language { min-width: 4.9rem; max-width: 6.4rem; font-size: 0.8rem }
+  .chip-btn { padding: 6px 10px; font-size: 0.8rem; gap: 4px }
+  .stage { padding: 10px 10px; gap: 8px }
+  .pad { min-height: clamp(148px, 25dvh, 224px) }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+</style>
+</head>
+<body>
+  <main>
+    <header class="topbar">
+      <div class="brand">
+        <strong id="brandTitle" data-text="appTitle">Beat Echo</strong>
+        <span class="meta-line" dir="ltr">
+          <small id="version"></small>
+          <span class="byline">by TaiOne</span>
+        </span>
+      </div>
+      <div class="top-controls">
+        <button id="muteBtn" class="icon-btn" type="button" aria-label="Mute sound" aria-pressed="false">
+          <svg id="muteIconOn" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M11 5L6 9H3v6h3l5 4V5z"></path>
+            <path d="M15.5 8.5a5 5 0 0 1 0 7"></path>
+            <path d="M19 5.5a9.5 9.5 0 0 1 0 13"></path>
+          </svg>
+          <svg id="muteIconOff" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" hidden>
+            <path d="M11 5L6 9H3v6h3l5 4V5z"></path>
+            <path d="M22 9l-6 6"></path>
+            <path d="M16 9l6 6"></path>
+          </svg>
+        </button>
+        <select id="language" aria-label="Language"></select>
+        <button id="help" class="icon-btn" type="button" aria-label="Help" aria-haspopup="dialog">?</button>
+      </div>
+    </header>
+
+    <div class="mode-row">
+      <div class="mode-tabs" role="tablist" aria-label="Mode">
+        <button id="modeCampaign" class="tab active" type="button" role="tab" aria-selected="true" data-text="modeCampaign">Levels</button>
+        <button id="modeDaily" class="tab" type="button" role="tab" aria-selected="false" data-text="modeDaily">Daily</button>
+        <button id="modeRecord" class="tab" type="button" role="tab" aria-selected="false" data-text="modeRecord">Create</button>
+      </div>
+      <button id="shareBtn" class="chip-btn" type="button" aria-label="Share">
+        <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M10 13a5 5 0 0 0 7.07 0l2.83-2.83a5 5 0 0 0-7.07-7.07L11.4 4.5"></path>
+          <path d="M14 11a5 5 0 0 0-7.07 0L4.1 13.83a5 5 0 0 0 7.07 7.07L12.6 19.5"></path>
+        </svg>
+        <span data-text="btnShare">Share</span>
+      </button>
+    </div>
+
+    <div class="subbar" id="subbar">
+      <div id="campaignBar" class="subbar-inner">
+        <button id="lvlPrev" class="step-btn" type="button" aria-label="Previous level">‹</button>
+        <div class="subbar-info">
+          <span id="lvlTitle" class="subbar-title">L1 · Four Pulse</span>
+          <span id="lvlBest" class="badge" dir="ltr"></span>
+        </div>
+        <button id="lvlNext" class="step-btn" type="button" aria-label="Next level">›</button>
+      </div>
+      <div id="dailyBar" class="subbar-inner" hidden>
+        <div class="subbar-info">
+          <span id="dailyTitle" class="subbar-title" data-text="dailyTitle">Daily Groove</span>
+          <span id="dailySeed" class="badge mono" dir="ltr"></span>
+        </div>
+        <span id="dailyBest" class="badge" dir="ltr"></span>
+      </div>
+      <div id="recordBar" class="subbar-inner" hidden>
+        <div class="bpm-group" dir="ltr">
+          <button id="bpmDown" class="step-btn" type="button" aria-label="Decrease BPM">−</button>
+          <span class="bpm-readout"><strong id="recBpm">96</strong> <small data-text="bpmLabel">BPM</small></span>
+          <button id="bpmUp" class="step-btn" type="button" aria-label="Increase BPM">+</button>
+        </div>
+        <span id="recCount" class="badge mono" dir="ltr">0 / 32</span>
+      </div>
+      <div id="sharedBar" class="subbar-inner" hidden>
+        <div class="subbar-info">
+          <span class="subbar-title" data-text="sharedTitle">Shared Groove</span>
+          <span id="sharedMeta" class="badge mono" dir="ltr"></span>
+        </div>
+        <button id="exitShared" class="mini-btn" type="button" data-text="btnExitChallenge">Exit</button>
+      </div>
+    </div>
+
+    <section class="stage" aria-label="Timing timeline">
+      <div class="stage-head">
+        <div class="phase-wrap">
+          <span id="phaseDot" class="phase-dot" aria-hidden="true"></span>
+          <span id="phaseLabel" class="phase-text" data-text="phaseIdle">Listen, then echo the groove</span>
+        </div>
+        <span id="stageMeta" class="stage-meta mono" dir="ltr">90 BPM · 1 BAR</span>
+      </div>
+
+      <div class="timeline-wrap" dir="ltr">
+        <svg id="timeline" viewBox="0 0 640 156" role="img" aria-label="Beat timeline">
+          <rect x="0" y="0" width="640" height="156" rx="10" fill="#f7f5ef"></rect>
+          <g id="tlGrid"></g>
+          <g id="tlTargets"></g>
+          <g id="tlHits"></g>
+          <line id="tlPlayhead" x1="40" y1="18" x2="40" y2="146" stroke="#1f2522" stroke-width="2" opacity="0"></line>
+        </svg>
+      </div>
+
+      <div id="diagRow" class="diag-row" dir="ltr">
+        <div class="diag-cell">
+          <span class="diag-k" id="lastGrade" data-text="hitsLabel">HITS</span>
+          <strong class="diag-v" id="lastOffset">—</strong>
+        </div>
+        <div class="diag-cell diag-score-cell">
+          <span class="diag-k" data-text="accLabel">ACC</span>
+          <strong class="diag-v" id="statAcc">—</strong>
+        </div>
+        <div class="diag-cell diag-score-cell">
+          <span class="diag-k" data-text="comboLabel">COMBO</span>
+          <strong class="diag-v" id="statCombo">0</strong>
+        </div>
+        <div class="diag-cell diag-score-cell">
+          <span class="diag-k" data-text="avgLabel">AVG</span>
+          <strong class="diag-v" id="statAvg">—</strong>
+        </div>
+      </div>
+
+      <div id="resultBanner" class="result-banner">
+        <span id="resultIdleHint" class="result-idle" data-text="windowHint">Perfect ±25ms · Good ±60ms</span>
+        <div id="resultStatsWrap" class="result-stats-wrap" hidden>
+          <span id="resultRank" class="rank-pill" dir="ltr">S</span>
+          <span id="resultBreakdown" class="result-counts mono" dir="ltr"></span>
+          <span id="resultScore" class="result-score mono" dir="ltr"></span>
+        </div>
+      </div>
+
+      <div class="action-row">
+        <button id="primaryBtn" class="btn-primary" type="button">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor" aria-hidden="true">
+            <path d="M7 5v14l11-7z"></path>
+          </svg>
+          <span id="primaryLabel" data-text="btnListen">Listen</span>
+        </button>
+        <button id="secondaryBtn" class="btn-secondary" type="button" data-text="btnReplay" hidden>Replay</button>
+        <button id="tertiaryBtn" class="btn-secondary btn-compact" type="button" hidden></button>
+      </div>
+    </section>
+
+    <section id="pads" class="pads" dir="ltr" aria-label="Drum pads">
+      <button id="padKick" class="pad pad-kick" type="button" data-voice="kick">
+        <svg class="pad-glyph" viewBox="0 0 36 36" width="32" height="32" aria-hidden="true">
+          <circle cx="18" cy="18" r="10" fill="currentColor"></circle>
+          <circle cx="18" cy="18" r="15" fill="none" stroke="currentColor" stroke-width="2" opacity="0.35"></circle>
+        </svg>
+        <span class="pad-name" data-text="kick">Kick</span>
+        <kbd class="pad-key">D</kbd>
+      </button>
+      <button id="padSnare" class="pad pad-snare" type="button" data-voice="snare">
+        <svg class="pad-glyph" viewBox="0 0 36 36" width="32" height="32" aria-hidden="true">
+          <polygon points="18,6 30,18 18,30 6,18" fill="currentColor"></polygon>
+          <line x1="7" y1="18" x2="29" y2="18" stroke="#fbfaf5" stroke-width="2"></line>
+        </svg>
+        <span class="pad-name" data-text="snare">Snare</span>
+        <kbd class="pad-key">F</kbd>
+      </button>
+      <button id="padHihat" class="pad pad-hihat" type="button" data-voice="hihat">
+        <svg class="pad-glyph" viewBox="0 0 36 36" width="32" height="32" aria-hidden="true">
+          <line x1="8" y1="18" x2="28" y2="18" stroke="currentColor" stroke-width="3.5" stroke-linecap="round"></line>
+          <line x1="18" y1="8" x2="18" y2="28" stroke="currentColor" stroke-width="3.5" stroke-linecap="round"></line>
+          <circle cx="18" cy="18" r="4" fill="#fbfaf5" stroke="currentColor" stroke-width="2"></circle>
+        </svg>
+        <span class="pad-name" data-text="hihat">Hi-Hat</span>
+        <kbd class="pad-key">J</kbd>
+      </button>
+    </section>
+  </main>
+
+  <div id="toast" class="toast" popover="manual" role="status" aria-live="polite" hidden></div>
+
+  <dialog aria-labelledby="guide">
+    <form method="dialog">
+      <h2 id="guide" data-text="help">Help</h2>
+      <button id="close" type="button" aria-label="Close">×</button>
+    </form>
+    <div class="help-section">
+      <h3 data-text="helpHow">How to play</h3>
+      <p data-text="helpHowBody"></p>
+      <h3 data-text="helpCreate">Create &amp; share (#r=...)</h3>
+      <p data-text="helpCreateBody"></p>
+      <label class="toggle-row">
+        <input id="metroToggle" type="checkbox" checked>
+        <span data-text="metroToggle">Click guide during echo</span>
+      </label>
+      <button id="resetProgress" class="btn-secondary reset-btn" type="button" data-text="resetProgress">Reset records</button>
+    </div>
+    <p data-text="fixedVersion"></p>
+    <footer>
+      <p data-text="author"></p>
+      <div class="footer-links">
+        <a id="feedback" href="https://peterkuo.github.io/webApps/feedback/?app=beat-echo&amp;lang=en" target="_blank" rel="noopener noreferrer" data-text="feedback">Report issue / suggestion / wish</a>
+        <details dir="ltr" lang="en"><summary>© 2026 TaiOne · MIT License</summary><pre>MIT License
+
+Copyright (c) 2026 TaiOne
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.</pre></details>
+      </div>
+    </footer>
+  </dialog>
+<script>
+const RELEASE = 'v002';
+</script>
+<script>
+'use strict';
+
+const messages = {
+  "en": {
+    "name": "English",
+    "pastTitle": "Version history",
+    "pastCurrent": "Current version",
+    "pastHint": "Open a fixed version in a new tab with separate settings, or download its HTML file. Your current app stays unchanged.",
+    "openPast": "Open",
+    "savePast": "Download",
+    "pastAll": "Show all versions",
+    "pastLoading": "Loading…",
+    "pastEmpty": "No earlier versions available.",
+    "pastUnavailable": "Connect to the internet and reopen version history to retry.",
+    "language": "Language",
+    "auto": "Automatic",
+    "help": "Help",
+    "close": "Close",
+    "installApple": "In Safari, tap Share → Add to Home Screen → Add.",
+    "installAndroid": "In Chrome, open the ⋮ menu and choose Install or Add to Home screen. Follow the prompts.",
+    "download": "Download offline HTML",
+    "browserUpdates": "Your browser checks for updates when you open this page.",
+    "updates": "To update this installed app, select “Check for updates and install”. The new version takes effect next time you open it.",
+    "downloadHelp": "Save the current version as an offline HTML file. This does not update the installed app. Download again for a newer version.",
+    "fixedVersion": "The HTML file never updates itself, even online. Download it again for a newer version.",
+    "author": "TaiOne sounds like Taiwan. If these little tools make your day a bit easier, I hope they’ll bring Taiwan a little closer to your heart.",
+    "feedback": "Report issue / suggestion / wish",
+    "clear": "Clear",
+    "checkUpdate": "Check for updates and install",
+    "checking": "Checking…",
+    "latest": "Already up to date.",
+    "updated": "Update saved. It will apply next time you open the app.",
+    "updateFailed": "Update failed. Try again when online.",
+    "appTitle": "Beat Echo",
+    "modeCampaign": "Levels",
+    "modeDaily": "Daily",
+    "modeRecord": "Create",
+    "mute": "Mute sound",
+    "unmute": "Unmute sound",
+    "phaseIdle": "Listen, then echo the groove",
+    "phaseListen": "Listen…",
+    "phaseCountIn": "Count-in",
+    "phaseEcho": "Your turn",
+    "phaseDone": "Timing report",
+    "phaseRecWait": "Count-in…",
+    "phaseRec": "Recording 1 bar…",
+    "phaseRecReady": "Groove ready",
+    "phasePreview": "Previewing…",
+    "btnListen": "Listen",
+    "btnReplay": "Replay",
+    "btnRetry": "Retry",
+    "btnNext": "Next",
+    "btnRec": "Record",
+    "btnPreview": "Preview",
+    "btnShare": "Share",
+    "btnExitChallenge": "Exit",
+    "btnPlayChallenge": "Play",
+    "metroToggle": "Click guide during echo",
+    "bpmLabel": "BPM",
+    "accLabel": "ACC",
+    "comboLabel": "COMBO",
+    "scoreLabel": "SCORE",
+    "hitsLabel": "HITS",
+    "avgLabel": "AVG",
+    "early": "early",
+    "late": "late",
+    "onTime": "on beat",
+    "perfect": "Perfect",
+    "good": "Good",
+    "miss": "Miss",
+    "extra": "Extra",
+    "kick": "Kick",
+    "snare": "Snare",
+    "hihat": "Hi-Hat",
+    "barLabel": "BAR",
+    "dailyTitle": "Daily Groove",
+    "sharedTitle": "Shared Groove",
+    "customTitle": "My Groove",
+    "copied": "Link copied",
+    "copyFailed": "Copy failed",
+    "recEmpty": "Tap pads while recording",
+    "recHint": "Record 1 bar — exact timing is packed into #r= link",
+    "sharedHint": "Friend groove loaded — echo it back",
+    "badLink": "Invalid rhythm link",
+    "bestLabel": "Best",
+    "resetProgress": "Reset records",
+    "resetDone": "Records cleared",
+    "helpHow": "How to play",
+    "helpHowBody": "Listen to 1–2 bars, then tap the groove back after the count-in. Multi-touch works on phones, or press D (Kick), F (Snare), J (Hi-Hat). Space starts or retries, R replays. Green = Perfect (±25ms), Amber = Good (±60ms), Red = Miss.",
+    "helpCreate": "Create & share (#r=...)",
+    "helpCreateBody": "Open Create, pick a BPM, record 1 bar, and press Share. Your voices and millisecond timing pack into the URL hash — nothing is uploaded.",
+    "lvl1": "Four Pulse",
+    "lvl2": "Backbeat",
+    "lvl3": "Pocket Bounce",
+    "lvl4": "Offbeat Push",
+    "lvl5": "Double Kick",
+    "lvl6": "Classic Funk",
+    "lvl7": "Triplet Shuffle",
+    "lvl8": "Neo-Soul Swing",
+    "lvl9": "Two-Bar Break",
+    "lvl10": "Break Finale",
+    "phaseReplay": "Replaying demo…",
+    "btnTest": "Test",
+    "resetConfirm": "Tap again to confirm",
+    "windowHint": "Perfect ±25ms · Good ±60ms"
+  },
+  "zh-TW": {
+    "name": "繁體中文",
+    "pastTitle": "歷史版本",
+    "pastCurrent": "目前版本",
+    "pastHint": "開啟舊版會另開分頁，版本固定、設定分開保存，不影響目前版本。也可下載單檔 HTML。",
+    "openPast": "開啟",
+    "savePast": "下載",
+    "pastAll": "顯示全部版本",
+    "pastLoading": "載入中…",
+    "pastEmpty": "目前沒有可用的舊版。",
+    "pastUnavailable": "無法載入。請確認網路連線後重新展開歷史版本。",
+    "language": "語言",
+    "auto": "自動偵測",
+    "help": "使用說明",
+    "close": "關閉",
+    "installApple": "在 Safari 點「分享」→「加入主畫面」→「加入」。",
+    "installAndroid": "在 Chrome 點「⋮」，選擇「安裝」或「加到主畫面」，再依畫面提示操作。",
+    "download": "下載離線版 HTML",
+    "browserUpdates": "連網開啟或重新載入時，瀏覽器會自動檢查並套用新版。",
+    "updates": "主畫面版只在你按「檢查更新並安裝」時更新，下次開啟時生效。",
+    "downloadHelp": "另存目前版本為離線 HTML。下載不會更新主畫面版。要用新版，請更新後再下載。",
+    "fixedVersion": "離線 HTML 即使連網也不會自動更新。想用新版時，請重新下載。",
+    "author": "TaiOne，諧音「臺灣」。希望你喜歡這些小工具，也因此多喜歡臺灣一點。",
+    "feedback": "回報問題／建議／敲碗",
+    "clear": "清除",
+    "checkUpdate": "檢查更新並安裝",
+    "checking": "檢查中…",
+    "latest": "已是最新版。",
+    "updated": "新版已下載，下次開啟時生效。",
+    "updateFailed": "更新失敗，請確認連線後再試。",
+    "appTitle": "雙指節奏回聲機",
+    "modeCampaign": "關卡",
+    "modeDaily": "每日",
+    "modeRecord": "自錄出題",
+    "mute": "靜音",
+    "unmute": "開啟聲音",
+    "phaseIdle": "聽示範，照節拍敲回去",
+    "phaseListen": "仔細聽…",
+    "phaseCountIn": "預備拍",
+    "phaseEcho": "換你敲",
+    "phaseDone": "毫秒診斷",
+    "phaseRecWait": "錄製預備…",
+    "phaseRec": "錄製 1 小節…",
+    "phaseRecReady": "節奏已錄好",
+    "phasePreview": "試聽中…",
+    "btnListen": "聽示範",
+    "btnReplay": "重聽",
+    "btnRetry": "重來",
+    "btnNext": "下一關",
+    "btnRec": "錄 1 小節",
+    "btnPreview": "試聽",
+    "btnShare": "分享",
+    "btnExitChallenge": "離開",
+    "btnPlayChallenge": "挑戰",
+    "metroToggle": "作答時開啟節拍提示音",
+    "bpmLabel": "BPM",
+    "accLabel": "準度",
+    "comboLabel": "連擊",
+    "scoreLabel": "分數",
+    "hitsLabel": "鼓點",
+    "avgLabel": "平均",
+    "early": "偏早",
+    "late": "偏晚",
+    "onTime": "精準",
+    "perfect": "完美",
+    "good": "良好",
+    "miss": "漏失",
+    "extra": "多敲",
+    "kick": "大鼓",
+    "snare": "小鼓",
+    "hihat": "鈸",
+    "barLabel": "小節",
+    "dailyTitle": "每日節奏",
+    "sharedTitle": "朋友出的題",
+    "customTitle": "我的節奏",
+    "copied": "已複製連結",
+    "copyFailed": "複製失敗",
+    "recEmpty": "錄音時請敲擊鼓墊",
+    "recHint": "自由敲 1 小節，毫秒手感壓縮進 #r= 連結",
+    "sharedHint": "已載入朋友的節奏，照著敲回來",
+    "badLink": "節奏連結無法解析",
+    "bestLabel": "最佳",
+    "resetProgress": "清除紀錄",
+    "resetDone": "紀錄已清除",
+    "helpHow": "玩法說明",
+    "helpHowBody": "先聽 1～2 小節示範，預備拍後照節拍敲回去。手機支援多指同時敲擊；電腦可用 D（大鼓）、F（小鼓）、J（鈸），空白鍵開始或重來，R 重聽示範。綠色完美（±25ms）、琥珀良好（±60ms）、紅色漏失。",
+    "helpCreate": "自錄出題分享（#r=...）",
+    "helpCreateBody": "切到「自錄出題」，調整 BPM 後錄 1 小節再按分享。鼓種與毫秒時間直接壓縮進網址 #r= 片段，全程零上傳。",
+    "lvl1": "四拍基礎",
+    "lvl2": "反拍律動",
+    "lvl3": "彈性切分",
+    "lvl4": "反拍搶拍",
+    "lvl5": "雙踢進階",
+    "lvl6": "經典放克",
+    "lvl7": "三連音搖擺",
+    "lvl8": "靈魂切分",
+    "lvl9": "雙小節過門",
+    "lvl10": "終極複合",
+    "phaseReplay": "重聽示範中…",
+    "btnTest": "試打",
+    "resetConfirm": "再按一次確定清除",
+    "windowHint": "完美 ±25ms · 良好 ±60ms"
+  },
+  "zh-CN": {
+    "name": "简体中文",
+    "pastTitle": "历史版本",
+    "pastCurrent": "当前版本",
+    "pastHint": "旧版会在新标签页中打开，版本固定，设置单独保存，不影响当前版本。也可下载单个 HTML 文件。",
+    "openPast": "打开",
+    "savePast": "下载",
+    "pastAll": "显示全部版本",
+    "pastLoading": "正在加载…",
+    "pastEmpty": "暂无可用的旧版。",
+    "pastUnavailable": "加载失败。请联网后重新展开历史版本。",
+    "language": "语言",
+    "auto": "自动检测",
+    "help": "使用说明",
+    "close": "关闭",
+    "installApple": "在 Safari 中点“分享”→“添加到主屏幕”→“添加”。",
+    "installAndroid": "在 Chrome 中点按“⋮”，选择“安装”或“添加到主屏幕”，再按提示操作。",
+    "download": "下载离线版 HTML",
+    "browserUpdates": "浏览器每次打开时自动检查并更新。",
+    "updates": "主屏幕版仅在你点击“检查更新并安装”时更新，下次打开时生效。",
+    "downloadHelp": "将当前版本另存为离线 HTML。下载不会更新已安装的应用。更新后请重新下载。",
+    "fixedVersion": "离线 HTML 即使联网也不会自动更新。想用新版时，请重新下载。",
+    "author": "TaiOne，谐音“台湾”。希望你喜欢这些小工具，也因此多喜欢台湾一点。",
+    "feedback": "反馈问题／建议／许愿",
+    "clear": "清除",
+    "checkUpdate": "检查更新并安装",
+    "checking": "检查中…",
+    "latest": "已是最新版。",
+    "updated": "新版已下载，下次打开时生效。",
+    "updateFailed": "更新失败，请检查网络后重试。",
+    "appTitle": "双指节奏回声机",
+    "modeCampaign": "关卡",
+    "modeDaily": "每日",
+    "modeRecord": "自录出题",
+    "mute": "静音",
+    "unmute": "开启声音",
+    "phaseIdle": "听示范，照节拍敲回去",
+    "phaseListen": "仔细听…",
+    "phaseCountIn": "预备拍",
+    "phaseEcho": "轮到你",
+    "phaseDone": "毫秒诊断",
+    "phaseRecWait": "录制预备…",
+    "phaseRec": "录制 1 小节…",
+    "phaseRecReady": "节奏已录好",
+    "phasePreview": "试听中…",
+    "btnListen": "听示范",
+    "btnReplay": "重听",
+    "btnRetry": "重来",
+    "btnNext": "下一关",
+    "btnRec": "录 1 小节",
+    "btnPreview": "试听",
+    "btnShare": "分享",
+    "btnExitChallenge": "离开",
+    "btnPlayChallenge": "挑战",
+    "metroToggle": "作答时开启节拍提示音",
+    "bpmLabel": "BPM",
+    "accLabel": "准度",
+    "comboLabel": "连击",
+    "scoreLabel": "分数",
+    "hitsLabel": "鼓点",
+    "avgLabel": "平均",
+    "early": "偏早",
+    "late": "偏晚",
+    "onTime": "精准",
+    "perfect": "完美",
+    "good": "良好",
+    "miss": "漏失",
+    "extra": "多敲",
+    "kick": "底鼓",
+    "snare": "军鼓",
+    "hihat": "踩镲",
+    "barLabel": "小节",
+    "dailyTitle": "每日节奏",
+    "sharedTitle": "朋友出的题",
+    "customTitle": "我的节奏",
+    "copied": "已复制链接",
+    "copyFailed": "复制失败",
+    "recEmpty": "录音时请敲击鼓垫",
+    "recHint": "自由敲 1 小节，毫秒手感压缩进 #r= 链接",
+    "sharedHint": "已加载朋友的节奏，照着敲回来",
+    "badLink": "节奏链接无法解析",
+    "bestLabel": "最佳",
+    "resetProgress": "清除记录",
+    "resetDone": "记录已清除",
+    "helpHow": "玩法说明",
+    "helpHowBody": "先听 1–2 小节示范，预备拍后照节拍敲回去。支持多指触控或按键 D/F/J。",
+    "helpCreate": "自录出题分享",
+    "helpCreateBody": "切换到自录出题，录制 1 小节后分享 #r= 链接。",
+    "lvl1": "四拍基础",
+    "lvl2": "反拍律动",
+    "lvl3": "弹性切分",
+    "lvl4": "反拍抢拍",
+    "lvl5": "双踩进阶",
+    "lvl6": "经典放克",
+    "lvl7": "三连音摇摆",
+    "lvl8": "灵魂切分",
+    "lvl9": "双小节过门",
+    "lvl10": "终极复合",
+    "phaseReplay": "重听示范中…",
+    "btnTest": "试打",
+    "resetConfirm": "再按一次确认清除",
+    "windowHint": "完美 ±25ms · 良好 ±60ms"
+  },
+  "ja": {
+    "name": "日本語",
+    "pastTitle": "バージョン履歴",
+    "pastCurrent": "現在のバージョン",
+    "pastHint": "旧版は別のタブで開きます。自動更新はなく、設定は別に保存されます。現在の版には影響しません。HTML ファイルもダウンロードできます。",
+    "openPast": "開く",
+    "savePast": "ダウンロード",
+    "pastAll": "すべてのバージョンを表示",
+    "pastLoading": "読み込み中…",
+    "pastEmpty": "利用できる旧版はありません。",
+    "pastUnavailable": "接続を確認して履歴を開き直してください。",
+    "language": "言語",
+    "auto": "自動",
+    "help": "使い方",
+    "close": "閉じる",
+    "installApple": "Safari で「共有」→「ホーム画面に追加」→「追加」。",
+    "installAndroid": "Chrome で「⋮」をタップし、「インストール」または「ホーム画面に追加」を選んで画面の指示に従います。",
+    "download": "オフライン版 HTML を保存",
+    "browserUpdates": "ブラウザでは開くたびに更新を確認します。",
+    "updates": "インストール版は「更新を確認してインストール」を押したときだけ更新され、次回起動時に反映されます。",
+    "downloadHelp": "現在の版をオフライン用 HTML として保存します。インストール版は更新されません。更新後に再度ダウンロードしてください。",
+    "fixedVersion": "HTML ファイルはオンラインでも自動更新されません。新版を使うには再度ダウンロードしてください。",
+    "author": "TaiOne は「台湾」と響きが似ています。この小さなツールを気に入って、台湾のことも少し好きになってくれたらうれしいです。",
+    "feedback": "不具合報告・ご提案・リクエスト",
+    "clear": "クリア",
+    "checkUpdate": "更新を確認してインストール",
+    "checking": "確認中…",
+    "latest": "最新のバージョンです。",
+    "updated": "次回起動時に新しいバージョンが適用されます。",
+    "updateFailed": "更新できませんでした。接続を確認して再試行してください。",
+    "appTitle": "ビートエコー",
+    "modeCampaign": "レベル",
+    "modeDaily": "毎日",
+    "modeRecord": "録音",
+    "mute": "Mute sound",
+    "unmute": "Unmute sound",
+    "phaseIdle": "聴いて、叩いて返そう",
+    "phaseListen": "リスン…",
+    "phaseCountIn": "Count-in",
+    "phaseEcho": "あなたの番",
+    "phaseDone": "結果",
+    "phaseRecWait": "Count-in…",
+    "phaseRec": "Recording 1 bar…",
+    "phaseRecReady": "Groove ready",
+    "phasePreview": "Previewing…",
+    "btnListen": "聴く",
+    "btnReplay": "もう一度",
+    "btnRetry": "再挑戦",
+    "btnNext": "次へ",
+    "btnRec": "録音",
+    "btnPreview": "試聴",
+    "btnShare": "共有",
+    "btnExitChallenge": "Exit",
+    "btnPlayChallenge": "Play",
+    "metroToggle": "Click guide during echo",
+    "bpmLabel": "BPM",
+    "accLabel": "ACC",
+    "comboLabel": "COMBO",
+    "scoreLabel": "SCORE",
+    "hitsLabel": "HITS",
+    "avgLabel": "AVG",
+    "early": "early",
+    "late": "late",
+    "onTime": "on beat",
+    "perfect": "Perfect",
+    "good": "Good",
+    "miss": "Miss",
+    "extra": "Extra",
+    "kick": "キック",
+    "snare": "スネア",
+    "hihat": "ハット",
+    "barLabel": "BAR",
+    "dailyTitle": "毎日のビート",
+    "sharedTitle": "共有ビート",
+    "customTitle": "マイビート",
+    "copied": "Link copied",
+    "copyFailed": "Copy failed",
+    "recEmpty": "Tap pads while recording",
+    "recHint": "Record 1 bar — exact timing is packed into #r= link",
+    "sharedHint": "Friend groove loaded — echo it back",
+    "badLink": "Invalid rhythm link",
+    "bestLabel": "Best",
+    "resetProgress": "Reset records",
+    "resetDone": "Records cleared",
+    "helpHow": "How to play",
+    "helpHowBody": "Listen to 1–2 bars, then tap the groove back after the count-in. Multi-touch works on phones, or press D (Kick), F (Snare), J (Hi-Hat). Space starts or retries, R replays. Green = Perfect (±25ms), Amber = Good (±60ms), Red = Miss.",
+    "helpCreate": "Create & share (#r=...)",
+    "helpCreateBody": "Open Create, pick a BPM, record 1 bar, and press Share. Your voices and millisecond timing pack into the URL hash — nothing is uploaded.",
+    "lvl1": "Four Pulse",
+    "lvl2": "Backbeat",
+    "lvl3": "Pocket Bounce",
+    "lvl4": "Offbeat Push",
+    "lvl5": "Double Kick",
+    "lvl6": "Classic Funk",
+    "lvl7": "Triplet Shuffle",
+    "lvl8": "Neo-Soul Swing",
+    "lvl9": "Two-Bar Break",
+    "lvl10": "Break Finale",
+    "phaseReplay": "デモ再生中…",
+    "btnTest": "試打",
+    "resetConfirm": "もう一度押して確定",
+    "windowHint": "Perfect ±25ms · Good ±60ms"
+  },
+  "ko": {
+    "name": "한국어",
+    "pastTitle": "버전 기록",
+    "pastCurrent": "현재 버전",
+    "pastHint": "이전 버전은 새 탭에서 열리며 자동으로 업데이트되지 않습니다. 설정은 별도로 저장되며 현재 버전에는 영향을 주지 않습니다. HTML 파일도 받을 수 있습니다.",
+    "openPast": "열기",
+    "savePast": "다운로드",
+    "pastAll": "모든 버전 표시",
+    "pastLoading": "불러오는 중…",
+    "pastEmpty": "사용 가능한 이전 버전이 없습니다.",
+    "pastUnavailable": "인터넷 연결을 확인하고 버전 기록을 다시 여세요.",
+    "language": "언어",
+    "auto": "자동",
+    "help": "도움말",
+    "close": "닫기",
+    "installApple": "Safari에서 공유 → 홈 화면에 추가 → 추가를 탭하세요.",
+    "installAndroid": "Chrome에서 ⋮ 메뉴를 열고 설치 또는 홈 화면에 추가를 선택한 다음 화면 안내를 따르세요.",
+    "download": "오프라인 HTML 다운로드",
+    "browserUpdates": "브라우저에서는 열 때마다 업데이트를 확인합니다.",
+    "updates": "설치된 앱은 ‘업데이트 확인 및 설치’를 누를 때만 업데이트됩니다. 다음 실행부터 적용됩니다.",
+    "downloadHelp": "현재 버전을 오프라인 HTML로 저장합니다. 설치된 앱은 업데이트되지 않습니다. 업데이트 후 다시 다운로드하세요.",
+    "fixedVersion": "HTML 파일은 인터넷에 연결해도 자동으로 업데이트되지 않습니다. 새 버전은 다시 다운로드하세요.",
+    "author": "TaiOne은 대만의 영어 이름인 Taiwan과 발음이 비슷해요. 이 작은 도구들이 마음에 드셨다면 대만도 조금 더 좋아해 주시면 좋겠어요.",
+    "feedback": "문제 신고 / 제안 / 새 앱 요청",
+    "clear": "초기화",
+    "checkUpdate": "업데이트 확인 및 설치",
+    "checking": "확인 중…",
+    "latest": "최신 버전입니다.",
+    "updated": "새 버전은 다음에 열 때 적용됩니다.",
+    "updateFailed": "업데이트에 실패했습니다. 연결을 확인하고 다시 시도하세요.",
+    "appTitle": "비트 에코",
+    "modeCampaign": "레벨",
+    "modeDaily": "오늘의 비트",
+    "modeRecord": "녹음",
+    "mute": "Mute sound",
+    "unmute": "Unmute sound",
+    "phaseIdle": "Listen, then echo the groove",
+    "phaseListen": "Listen…",
+    "phaseCountIn": "Count-in",
+    "phaseEcho": "Your turn",
+    "phaseDone": "Timing report",
+    "phaseRecWait": "Count-in…",
+    "phaseRec": "Recording 1 bar…",
+    "phaseRecReady": "Groove ready",
+    "phasePreview": "Previewing…",
+    "btnListen": "듣기",
+    "btnReplay": "다시 듣기",
+    "btnRetry": "다시하기",
+    "btnNext": "다음",
+    "btnRec": "녹음",
+    "btnPreview": "미리듣기",
+    "btnShare": "공유",
+    "btnExitChallenge": "Exit",
+    "btnPlayChallenge": "Play",
+    "metroToggle": "Click guide during echo",
+    "bpmLabel": "BPM",
+    "accLabel": "ACC",
+    "comboLabel": "COMBO",
+    "scoreLabel": "SCORE",
+    "hitsLabel": "HITS",
+    "avgLabel": "AVG",
+    "early": "early",
+    "late": "late",
+    "onTime": "on beat",
+    "perfect": "Perfect",
+    "good": "Good",
+    "miss": "Miss",
+    "extra": "Extra",
+    "kick": "킥",
+    "snare": "스네어",
+    "hihat": "하이햇",
+    "barLabel": "BAR",
+    "dailyTitle": "오늘의 그루브",
+    "sharedTitle": "공유 그루브",
+    "customTitle": "내 그루브",
+    "copied": "Link copied",
+    "copyFailed": "Copy failed",
+    "recEmpty": "Tap pads while recording",
+    "recHint": "Record 1 bar — exact timing is packed into #r= link",
+    "sharedHint": "Friend groove loaded — echo it back",
+    "badLink": "Invalid rhythm link",
+    "bestLabel": "Best",
+    "resetProgress": "Reset records",
+    "resetDone": "Records cleared",
+    "helpHow": "How to play",
+    "helpHowBody": "Listen to 1–2 bars, then tap the groove back after the count-in. Multi-touch works on phones, or press D (Kick), F (Snare), J (Hi-Hat). Space starts or retries, R replays. Green = Perfect (±25ms), Amber = Good (±60ms), Red = Miss.",
+    "helpCreate": "Create & share (#r=...)",
+    "helpCreateBody": "Open Create, pick a BPM, record 1 bar, and press Share. Your voices and millisecond timing pack into the URL hash — nothing is uploaded.",
+    "lvl1": "Four Pulse",
+    "lvl2": "Backbeat",
+    "lvl3": "Pocket Bounce",
+    "lvl4": "Offbeat Push",
+    "lvl5": "Double Kick",
+    "lvl6": "Classic Funk",
+    "lvl7": "Triplet Shuffle",
+    "lvl8": "Neo-Soul Swing",
+    "lvl9": "Two-Bar Break",
+    "lvl10": "Break Finale",
+    "phaseReplay": "데모 재생 중…",
+    "btnTest": "연습",
+    "resetConfirm": "다시 눌러 초기화 확인",
+    "windowHint": "Perfect ±25ms · Good ±60ms"
+  },
+  "es": {
+    "name": "Español",
+    "pastTitle": "Historial de versiones",
+    "pastCurrent": "Versión actual",
+    "pastHint": "Abre una versión fija en otra pestaña con ajustes independientes o descarga el archivo HTML. La versión actual no cambia.",
+    "openPast": "Abrir",
+    "savePast": "Descargar",
+    "pastAll": "Ver todas las versiones",
+    "pastLoading": "Cargando…",
+    "pastEmpty": "No hay versiones anteriores disponibles.",
+    "pastUnavailable": "Comprueba la conexión y vuelve a abrir el historial.",
+    "language": "Idioma",
+    "auto": "Automático",
+    "help": "Ayuda",
+    "close": "Cerrar",
+    "installApple": "En Safari, toca Compartir → Añadir a pantalla de inicio → Añadir.",
+    "installAndroid": "En Chrome, abre el menú ⋮, elige Instalar o Añadir a la pantalla de inicio y sigue las instrucciones.",
+    "download": "Descargar HTML sin conexión",
+    "browserUpdates": "El navegador busca actualizaciones al abrir la página.",
+    "updates": "Para actualizar la aplicación instalada, pulsa «Buscar e instalar actualizaciones». El cambio se aplicará al volver a abrirla.",
+    "downloadHelp": "Guarda la versión actual como HTML sin conexión. La descarga no actualiza la aplicación instalada. Vuelve a descargar el archivo tras actualizar.",
+    "fixedVersion": "El archivo HTML no se actualiza automáticamente, ni siquiera con conexión. Vuelve a descargarlo para obtener una versión nueva.",
+    "author": "TaiOne suena a Taiwán. Si te gustan estas pequeñas herramientas, espero que también le tomes un poco más de cariño a Taiwán.",
+    "feedback": "Reportar problema / sugerencia / idea",
+    "clear": "Borrar",
+    "checkUpdate": "Buscar e instalar actualizaciones",
+    "checking": "Buscando…",
+    "latest": "Ya tienes la última versión.",
+    "updated": "La actualización se aplicará la próxima vez que abras la aplicación.",
+    "updateFailed": "No se pudo actualizar. Comprueba la conexión y vuelve a intentarlo.",
+    "appTitle": "Beat Echo",
+    "modeCampaign": "Niveles",
+    "modeDaily": "Diario",
+    "modeRecord": "Grabar",
+    "mute": "Mute sound",
+    "unmute": "Unmute sound",
+    "phaseIdle": "Listen, then echo the groove",
+    "phaseListen": "Listen…",
+    "phaseCountIn": "Count-in",
+    "phaseEcho": "Your turn",
+    "phaseDone": "Timing report",
+    "phaseRecWait": "Count-in…",
+    "phaseRec": "Recording 1 bar…",
+    "phaseRecReady": "Groove ready",
+    "phasePreview": "Previewing…",
+    "btnListen": "Escuchar",
+    "btnReplay": "Repetir",
+    "btnRetry": "Reintentar",
+    "btnNext": "Siguiente",
+    "btnRec": "Record",
+    "btnPreview": "Preview",
+    "btnShare": "Compartir",
+    "btnExitChallenge": "Exit",
+    "btnPlayChallenge": "Play",
+    "metroToggle": "Click guide during echo",
+    "bpmLabel": "BPM",
+    "accLabel": "ACC",
+    "comboLabel": "COMBO",
+    "scoreLabel": "SCORE",
+    "hitsLabel": "HITS",
+    "avgLabel": "AVG",
+    "early": "early",
+    "late": "late",
+    "onTime": "on beat",
+    "perfect": "Perfect",
+    "good": "Good",
+    "miss": "Miss",
+    "extra": "Extra",
+    "kick": "Kick",
+    "snare": "Snare",
+    "hihat": "Hi-Hat",
+    "barLabel": "BAR",
+    "dailyTitle": "Ritmo diario",
+    "sharedTitle": "Ritmo compartido",
+    "customTitle": "My Groove",
+    "copied": "Link copied",
+    "copyFailed": "Copy failed",
+    "recEmpty": "Tap pads while recording",
+    "recHint": "Record 1 bar — exact timing is packed into #r= link",
+    "sharedHint": "Friend groove loaded — echo it back",
+    "badLink": "Invalid rhythm link",
+    "bestLabel": "Best",
+    "resetProgress": "Reset records",
+    "resetDone": "Records cleared",
+    "helpHow": "How to play",
+    "helpHowBody": "Listen to 1–2 bars, then tap the groove back after the count-in. Multi-touch works on phones, or press D (Kick), F (Snare), J (Hi-Hat). Space starts or retries, R replays. Green = Perfect (±25ms), Amber = Good (±60ms), Red = Miss.",
+    "helpCreate": "Create & share (#r=...)",
+    "helpCreateBody": "Open Create, pick a BPM, record 1 bar, and press Share. Your voices and millisecond timing pack into the URL hash — nothing is uploaded.",
+    "lvl1": "Four Pulse",
+    "lvl2": "Backbeat",
+    "lvl3": "Pocket Bounce",
+    "lvl4": "Offbeat Push",
+    "lvl5": "Double Kick",
+    "lvl6": "Classic Funk",
+    "lvl7": "Triplet Shuffle",
+    "lvl8": "Neo-Soul Swing",
+    "lvl9": "Two-Bar Break",
+    "lvl10": "Break Finale",
+    "phaseReplay": "Repitiendo demo…",
+    "btnTest": "Probar",
+    "resetConfirm": "Toca otra vez para confirmar",
+    "windowHint": "Perfect ±25ms · Good ±60ms"
+  },
+  "pt": {
+    "name": "Português",
+    "pastTitle": "Histórico de versões",
+    "pastCurrent": "Versão atual",
+    "pastHint": "Abra uma versão fixa em outra aba com configurações separadas ou baixe o arquivo HTML. A versão atual não muda.",
+    "openPast": "Abrir",
+    "savePast": "Baixar",
+    "pastAll": "Ver todas as versões",
+    "pastLoading": "Carregando…",
+    "pastEmpty": "Não há versões anteriores disponíveis.",
+    "pastUnavailable": "Confira a conexão e abra o histórico novamente.",
+    "language": "Idioma",
+    "auto": "Automático",
+    "help": "Ajuda",
+    "close": "Fechar",
+    "installApple": "No Safari, toque em Compartilhar → Adicionar à Tela de Início → Adicionar.",
+    "installAndroid": "No Chrome, abra o menu ⋮, escolha Instalar ou Adicionar à tela inicial e siga as instruções.",
+    "download": "Baixar HTML para uso offline",
+    "browserUpdates": "O navegador procura atualizações ao abrir a página.",
+    "updates": "Para atualizar o aplicativo instalado, toque em “Verificar e instalar atualizações”. A nova versão será usada na próxima abertura.",
+    "downloadHelp": "Salva a versão atual como HTML offline. O download não atualiza o aplicativo instalado. Baixe o arquivo novamente após atualizar.",
+    "fixedVersion": "O arquivo HTML não se atualiza sozinho, mesmo com internet. Baixe-o novamente para obter uma versão mais recente.",
+    "author": "TaiOne soa como Taiwan. Se você gostar destas pequenas ferramentas, espero que goste um pouquinho mais de Taiwan também.",
+    "feedback": "Relatar problema / sugestão / ideia",
+    "clear": "Limpar",
+    "checkUpdate": "Verificar e instalar atualizações",
+    "checking": "Verificando…",
+    "latest": "Você já tem a versão mais recente.",
+    "updated": "A nova versão será aplicada na próxima vez que abrir o app.",
+    "updateFailed": "Falha ao atualizar. Confira a conexão e tente novamente.",
+    "appTitle": "Beat Echo",
+    "modeCampaign": "Níveis",
+    "modeDaily": "Diário",
+    "modeRecord": "Gravar",
+    "mute": "Mute sound",
+    "unmute": "Unmute sound",
+    "phaseIdle": "Listen, then echo the groove",
+    "phaseListen": "Listen…",
+    "phaseCountIn": "Count-in",
+    "phaseEcho": "Your turn",
+    "phaseDone": "Timing report",
+    "phaseRecWait": "Count-in…",
+    "phaseRec": "Recording 1 bar…",
+    "phaseRecReady": "Groove ready",
+    "phasePreview": "Previewing…",
+    "btnListen": "Ouvir",
+    "btnReplay": "Repetir",
+    "btnRetry": "Tentar",
+    "btnNext": "Próximo",
+    "btnRec": "Record",
+    "btnPreview": "Preview",
+    "btnShare": "Compartilhar",
+    "btnExitChallenge": "Exit",
+    "btnPlayChallenge": "Play",
+    "metroToggle": "Click guide during echo",
+    "bpmLabel": "BPM",
+    "accLabel": "ACC",
+    "comboLabel": "COMBO",
+    "scoreLabel": "SCORE",
+    "hitsLabel": "HITS",
+    "avgLabel": "AVG",
+    "early": "early",
+    "late": "late",
+    "onTime": "on beat",
+    "perfect": "Perfect",
+    "good": "Good",
+    "miss": "Miss",
+    "extra": "Extra",
+    "kick": "Kick",
+    "snare": "Snare",
+    "hihat": "Hi-Hat",
+    "barLabel": "BAR",
+    "dailyTitle": "Ritmo diário",
+    "sharedTitle": "Ritmo compartilhado",
+    "customTitle": "My Groove",
+    "copied": "Link copied",
+    "copyFailed": "Copy failed",
+    "recEmpty": "Tap pads while recording",
+    "recHint": "Record 1 bar — exact timing is packed into #r= link",
+    "sharedHint": "Friend groove loaded — echo it back",
+    "badLink": "Invalid rhythm link",
+    "bestLabel": "Best",
+    "resetProgress": "Reset records",
+    "resetDone": "Records cleared",
+    "helpHow": "How to play",
+    "helpHowBody": "Listen to 1–2 bars, then tap the groove back after the count-in. Multi-touch works on phones, or press D (Kick), F (Snare), J (Hi-Hat). Space starts or retries, R replays. Green = Perfect (±25ms), Amber = Good (±60ms), Red = Miss.",
+    "helpCreate": "Create & share (#r=...)",
+    "helpCreateBody": "Open Create, pick a BPM, record 1 bar, and press Share. Your voices and millisecond timing pack into the URL hash — nothing is uploaded.",
+    "lvl1": "Four Pulse",
+    "lvl2": "Backbeat",
+    "lvl3": "Pocket Bounce",
+    "lvl4": "Offbeat Push",
+    "lvl5": "Double Kick",
+    "lvl6": "Classic Funk",
+    "lvl7": "Triplet Shuffle",
+    "lvl8": "Neo-Soul Swing",
+    "lvl9": "Two-Bar Break",
+    "lvl10": "Break Finale",
+    "phaseReplay": "Reproduzindo demo…",
+    "btnTest": "Testar",
+    "resetConfirm": "Toque novamente para confirmar",
+    "windowHint": "Perfect ±25ms · Good ±60ms"
+  },
+  "fr": {
+    "name": "Français",
+    "pastTitle": "Historique des versions",
+    "pastCurrent": "Version actuelle",
+    "pastHint": "Ouvrez une version fixe dans un nouvel onglet avec ses propres réglages ou téléchargez le fichier HTML. La version actuelle reste inchangée.",
+    "openPast": "Ouvrir",
+    "savePast": "Télécharger",
+    "pastAll": "Voir toutes les versions",
+    "pastLoading": "Chargement…",
+    "pastEmpty": "Aucune version antérieure disponible.",
+    "pastUnavailable": "Vérifiez votre connexion et rouvrez l’historique.",
+    "language": "Langue",
+    "auto": "Automatique",
+    "help": "Aide",
+    "close": "Fermer",
+    "installApple": "Dans Safari, touchez Partager → Sur l’écran d’accueil → Ajouter.",
+    "installAndroid": "Dans Chrome, ouvrez le menu ⋮, choisissez Installer ou Ajouter à l’écran d’accueil, puis suivez les instructions.",
+    "download": "Télécharger le fichier HTML hors ligne",
+    "browserUpdates": "Le navigateur recherche les mises à jour à chaque ouverture.",
+    "updates": "Pour mettre à jour l’application installée, choisissez « Rechercher et installer les mises à jour ». La mise à jour prendra effet à la prochaine ouverture.",
+    "downloadHelp": "Enregistre la version actuelle en HTML hors ligne sans mettre à jour l’application installée. Téléchargez à nouveau le fichier après la mise à jour.",
+    "fixedVersion": "Le fichier HTML ne se met jamais à jour automatiquement, même en ligne. Téléchargez-le à nouveau pour obtenir une version plus récente.",
+    "author": "TaiOne se prononce presque comme Taïwan. Si ces petits outils vous plaisent, j’espère qu’ils vous feront aimer Taïwan un peu plus.",
+    "feedback": "Signaler un bug / suggestion / idée",
+    "clear": "Effacer",
+    "checkUpdate": "Rechercher et installer les mises à jour",
+    "checking": "Vérification…",
+    "latest": "La version est à jour.",
+    "updated": "La mise à jour s’appliquera à la prochaine ouverture.",
+    "updateFailed": "Échec de la mise à jour. Vérifiez la connexion et réessayez.",
+    "appTitle": "Beat Echo",
+    "modeCampaign": "Niveaux",
+    "modeDaily": "Jour",
+    "modeRecord": "Créer",
+    "mute": "Mute sound",
+    "unmute": "Unmute sound",
+    "phaseIdle": "Listen, then echo the groove",
+    "phaseListen": "Listen…",
+    "phaseCountIn": "Count-in",
+    "phaseEcho": "Your turn",
+    "phaseDone": "Timing report",
+    "phaseRecWait": "Count-in…",
+    "phaseRec": "Recording 1 bar…",
+    "phaseRecReady": "Groove ready",
+    "phasePreview": "Previewing…",
+    "btnListen": "Écouter",
+    "btnReplay": "Rejouer",
+    "btnRetry": "Réessayer",
+    "btnNext": "Suivant",
+    "btnRec": "Record",
+    "btnPreview": "Preview",
+    "btnShare": "Partager",
+    "btnExitChallenge": "Exit",
+    "btnPlayChallenge": "Play",
+    "metroToggle": "Click guide during echo",
+    "bpmLabel": "BPM",
+    "accLabel": "ACC",
+    "comboLabel": "COMBO",
+    "scoreLabel": "SCORE",
+    "hitsLabel": "HITS",
+    "avgLabel": "AVG",
+    "early": "early",
+    "late": "late",
+    "onTime": "on beat",
+    "perfect": "Perfect",
+    "good": "Good",
+    "miss": "Miss",
+    "extra": "Extra",
+    "kick": "Kick",
+    "snare": "Snare",
+    "hihat": "Hi-Hat",
+    "barLabel": "BAR",
+    "dailyTitle": "Rythme du jour",
+    "sharedTitle": "Rythme partagé",
+    "customTitle": "My Groove",
+    "copied": "Link copied",
+    "copyFailed": "Copy failed",
+    "recEmpty": "Tap pads while recording",
+    "recHint": "Record 1 bar — exact timing is packed into #r= link",
+    "sharedHint": "Friend groove loaded — echo it back",
+    "badLink": "Invalid rhythm link",
+    "bestLabel": "Best",
+    "resetProgress": "Reset records",
+    "resetDone": "Records cleared",
+    "helpHow": "How to play",
+    "helpHowBody": "Listen to 1–2 bars, then tap the groove back after the count-in. Multi-touch works on phones, or press D (Kick), F (Snare), J (Hi-Hat). Space starts or retries, R replays. Green = Perfect (±25ms), Amber = Good (±60ms), Red = Miss.",
+    "helpCreate": "Create & share (#r=...)",
+    "helpCreateBody": "Open Create, pick a BPM, record 1 bar, and press Share. Your voices and millisecond timing pack into the URL hash — nothing is uploaded.",
+    "lvl1": "Four Pulse",
+    "lvl2": "Backbeat",
+    "lvl3": "Pocket Bounce",
+    "lvl4": "Offbeat Push",
+    "lvl5": "Double Kick",
+    "lvl6": "Classic Funk",
+    "lvl7": "Triplet Shuffle",
+    "lvl8": "Neo-Soul Swing",
+    "lvl9": "Two-Bar Break",
+    "lvl10": "Break Finale",
+    "phaseReplay": "Réécoute de la démo…",
+    "btnTest": "Tester",
+    "resetConfirm": "Appuyez encore pour confirmer",
+    "windowHint": "Perfect ±25ms · Good ±60ms"
+  },
+  "de": {
+    "name": "Deutsch",
+    "pastTitle": "Versionsverlauf",
+    "pastCurrent": "Aktuelle Version",
+    "pastHint": "Öffne eine feste Version mit eigenen Einstellungen in einem neuen Tab oder lade die HTML-Datei herunter. Die aktuelle Version bleibt unverändert.",
+    "openPast": "Öffnen",
+    "savePast": "Herunterladen",
+    "pastAll": "Alle Versionen anzeigen",
+    "pastLoading": "Wird geladen…",
+    "pastEmpty": "Keine älteren Versionen verfügbar.",
+    "pastUnavailable": "Prüfe die Internetverbindung und öffne den Versionsverlauf erneut.",
+    "language": "Sprache",
+    "auto": "Automatisch",
+    "help": "Hilfe",
+    "close": "Schließen",
+    "installApple": "In Safari auf Teilen → Zum Home-Bildschirm → Hinzufügen tippen.",
+    "installAndroid": "Öffne in Chrome das Menü ⋮, wähle „Installieren“ oder „Zum Startbildschirm hinzufügen“ und folge den Anweisungen.",
+    "download": "HTML für die Offline-Nutzung laden",
+    "browserUpdates": "Der Browser sucht bei jedem Öffnen nach Updates.",
+    "updates": "Zum Aktualisieren der installierten App „Updates suchen und installieren“ wählen. Die neue Version wird beim nächsten Öffnen aktiv.",
+    "downloadHelp": "Speichert die aktuelle Version als Offline-HTML. Die installierte App bleibt unverändert. Nach einem Update die Datei erneut herunterladen.",
+    "fixedVersion": "Die HTML-Datei wird auch mit Internetverbindung nicht automatisch aktualisiert. Lade sie für eine neuere Version erneut herunter.",
+    "author": "TaiOne klingt wie Taiwan. Wenn dir diese kleinen Helfer gefallen, hoffe ich, dass dir auch Taiwan ein wenig mehr ans Herz wächst.",
+    "feedback": "Problem melden / Vorschlag / Wunsch",
+    "clear": "Löschen",
+    "checkUpdate": "Updates suchen und installieren",
+    "checking": "Suche läuft…",
+    "latest": "Die Version ist aktuell.",
+    "updated": "Das Update wird beim nächsten Öffnen wirksam.",
+    "updateFailed": "Update fehlgeschlagen. Prüfe die Verbindung und versuche es erneut.",
+    "appTitle": "Beat Echo",
+    "modeCampaign": "Stufen",
+    "modeDaily": "Täglich",
+    "modeRecord": "Aufnahme",
+    "mute": "Mute sound",
+    "unmute": "Unmute sound",
+    "phaseIdle": "Listen, then echo the groove",
+    "phaseListen": "Listen…",
+    "phaseCountIn": "Count-in",
+    "phaseEcho": "Your turn",
+    "phaseDone": "Timing report",
+    "phaseRecWait": "Count-in…",
+    "phaseRec": "Recording 1 bar…",
+    "phaseRecReady": "Groove ready",
+    "phasePreview": "Previewing…",
+    "btnListen": "Hören",
+    "btnReplay": "Wiederholen",
+    "btnRetry": "Nochmal",
+    "btnNext": "Weiter",
+    "btnRec": "Record",
+    "btnPreview": "Preview",
+    "btnShare": "Teilen",
+    "btnExitChallenge": "Exit",
+    "btnPlayChallenge": "Play",
+    "metroToggle": "Click guide during echo",
+    "bpmLabel": "BPM",
+    "accLabel": "ACC",
+    "comboLabel": "COMBO",
+    "scoreLabel": "SCORE",
+    "hitsLabel": "HITS",
+    "avgLabel": "AVG",
+    "early": "early",
+    "late": "late",
+    "onTime": "on beat",
+    "perfect": "Perfect",
+    "good": "Good",
+    "miss": "Miss",
+    "extra": "Extra",
+    "kick": "Kick",
+    "snare": "Snare",
+    "hihat": "Hi-Hat",
+    "barLabel": "BAR",
+    "dailyTitle": "Tages-Groove",
+    "sharedTitle": "Geteilter Groove",
+    "customTitle": "My Groove",
+    "copied": "Link copied",
+    "copyFailed": "Copy failed",
+    "recEmpty": "Tap pads while recording",
+    "recHint": "Record 1 bar — exact timing is packed into #r= link",
+    "sharedHint": "Friend groove loaded — echo it back",
+    "badLink": "Invalid rhythm link",
+    "bestLabel": "Best",
+    "resetProgress": "Reset records",
+    "resetDone": "Records cleared",
+    "helpHow": "How to play",
+    "helpHowBody": "Listen to 1–2 bars, then tap the groove back after the count-in. Multi-touch works on phones, or press D (Kick), F (Snare), J (Hi-Hat). Space starts or retries, R replays. Green = Perfect (±25ms), Amber = Good (±60ms), Red = Miss.",
+    "helpCreate": "Create & share (#r=...)",
+    "helpCreateBody": "Open Create, pick a BPM, record 1 bar, and press Share. Your voices and millisecond timing pack into the URL hash — nothing is uploaded.",
+    "lvl1": "Four Pulse",
+    "lvl2": "Backbeat",
+    "lvl3": "Pocket Bounce",
+    "lvl4": "Offbeat Push",
+    "lvl5": "Double Kick",
+    "lvl6": "Classic Funk",
+    "lvl7": "Triplet Shuffle",
+    "lvl8": "Neo-Soul Swing",
+    "lvl9": "Two-Bar Break",
+    "lvl10": "Break Finale",
+    "phaseReplay": "Demo wird wiederholt…",
+    "btnTest": "Testen",
+    "resetConfirm": "Zum Bestätigen erneut tippen",
+    "windowHint": "Perfect ±25ms · Good ±60ms"
+  },
+  "it": {
+    "name": "Italiano",
+    "pastTitle": "Cronologia versioni",
+    "pastCurrent": "Versione attuale",
+    "pastHint": "Apri una versione fissa in una nuova scheda con impostazioni separate o scarica il file HTML. La versione attuale non cambia.",
+    "openPast": "Apri",
+    "savePast": "Scarica",
+    "pastAll": "Mostra tutte le versioni",
+    "pastLoading": "Caricamento…",
+    "pastEmpty": "Nessuna versione precedente disponibile.",
+    "pastUnavailable": "Controlla la connessione e riapri la cronologia.",
+    "language": "Lingua",
+    "auto": "Automatica",
+    "help": "Guida",
+    "close": "Chiudi",
+    "installApple": "In Safari tocca Condividi → Aggiungi alla schermata Home → Aggiungi.",
+    "installAndroid": "In Chrome, apri il menu ⋮, scegli Installa o Aggiungi a schermata Home e segui le istruzioni.",
+    "download": "Scarica HTML per l’uso offline",
+    "browserUpdates": "Il browser cerca aggiornamenti a ogni apertura.",
+    "updates": "Per aggiornare l’app installata, seleziona «Cerca e installa aggiornamenti». La nuova versione sarà attiva alla prossima apertura.",
+    "downloadHelp": "Salva la versione attuale come HTML offline senza aggiornare l’app installata. Scarica di nuovo il file dopo l’aggiornamento.",
+    "fixedVersion": "Il file HTML non si aggiorna da solo, nemmeno online. Scaricalo di nuovo per ottenere una versione più recente.",
+    "author": "TaiOne suona come Taiwan. Se questi piccoli strumenti ti piacciono, spero che ti facciano amare un po’ di più anche Taiwan.",
+    "feedback": "Segnala problema / suggerimento / idea",
+    "clear": "Azzera",
+    "checkUpdate": "Cerca e installa aggiornamenti",
+    "checking": "Verifica in corso…",
+    "latest": "Hai già la versione più recente.",
+    "updated": "L’aggiornamento sarà applicato alla prossima apertura.",
+    "updateFailed": "Aggiornamento non riuscito. Verifica la connessione e riprova.",
+    "appTitle": "Beat Echo",
+    "modeCampaign": "Livelli",
+    "modeDaily": "Oggi",
+    "modeRecord": "Crea",
+    "mute": "Mute sound",
+    "unmute": "Unmute sound",
+    "phaseIdle": "Listen, then echo the groove",
+    "phaseListen": "Listen…",
+    "phaseCountIn": "Count-in",
+    "phaseEcho": "Your turn",
+    "phaseDone": "Timing report",
+    "phaseRecWait": "Count-in…",
+    "phaseRec": "Recording 1 bar…",
+    "phaseRecReady": "Groove ready",
+    "phasePreview": "Previewing…",
+    "btnListen": "Ascolta",
+    "btnReplay": "Riascolta",
+    "btnRetry": "Riprova",
+    "btnNext": "Avanti",
+    "btnRec": "Record",
+    "btnPreview": "Preview",
+    "btnShare": "Condividi",
+    "btnExitChallenge": "Exit",
+    "btnPlayChallenge": "Play",
+    "metroToggle": "Click guide during echo",
+    "bpmLabel": "BPM",
+    "accLabel": "ACC",
+    "comboLabel": "COMBO",
+    "scoreLabel": "SCORE",
+    "hitsLabel": "HITS",
+    "avgLabel": "AVG",
+    "early": "early",
+    "late": "late",
+    "onTime": "on beat",
+    "perfect": "Perfect",
+    "good": "Good",
+    "miss": "Miss",
+    "extra": "Extra",
+    "kick": "Kick",
+    "snare": "Snare",
+    "hihat": "Hi-Hat",
+    "barLabel": "BAR",
+    "dailyTitle": "Groove del giorno",
+    "sharedTitle": "Groove condiviso",
+    "customTitle": "My Groove",
+    "copied": "Link copied",
+    "copyFailed": "Copy failed",
+    "recEmpty": "Tap pads while recording",
+    "recHint": "Record 1 bar — exact timing is packed into #r= link",
+    "sharedHint": "Friend groove loaded — echo it back",
+    "badLink": "Invalid rhythm link",
+    "bestLabel": "Best",
+    "resetProgress": "Reset records",
+    "resetDone": "Records cleared",
+    "helpHow": "How to play",
+    "helpHowBody": "Listen to 1–2 bars, then tap the groove back after the count-in. Multi-touch works on phones, or press D (Kick), F (Snare), J (Hi-Hat). Space starts or retries, R replays. Green = Perfect (±25ms), Amber = Good (±60ms), Red = Miss.",
+    "helpCreate": "Create & share (#r=...)",
+    "helpCreateBody": "Open Create, pick a BPM, record 1 bar, and press Share. Your voices and millisecond timing pack into the URL hash — nothing is uploaded.",
+    "lvl1": "Four Pulse",
+    "lvl2": "Backbeat",
+    "lvl3": "Pocket Bounce",
+    "lvl4": "Offbeat Push",
+    "lvl5": "Double Kick",
+    "lvl6": "Classic Funk",
+    "lvl7": "Triplet Shuffle",
+    "lvl8": "Neo-Soul Swing",
+    "lvl9": "Two-Bar Break",
+    "lvl10": "Break Finale",
+    "phaseReplay": "Riascolto demo…",
+    "btnTest": "Prova",
+    "resetConfirm": "Tocca di nuovo per confermare",
+    "windowHint": "Perfect ±25ms · Good ±60ms"
+  },
+  "ru": {
+    "name": "Русский",
+    "pastTitle": "История версий",
+    "pastCurrent": "Текущая версия",
+    "pastHint": "Откройте версию без автообновлений в новой вкладке с отдельными настройками или скачайте HTML-файл. Текущая версия не изменится.",
+    "openPast": "Открыть",
+    "savePast": "Скачать",
+    "pastAll": "Все версии",
+    "pastLoading": "Загрузка…",
+    "pastEmpty": "Нет доступных предыдущих версий.",
+    "pastUnavailable": "Проверьте подключение и снова откройте историю версий.",
+    "language": "Язык",
+    "auto": "Автоматически",
+    "help": "Справка",
+    "close": "Закрыть",
+    "installApple": "В Safari нажмите «Поделиться» → «На экран Домой» → «Добавить».",
+    "installAndroid": "В Chrome откройте меню ⋮, выберите «Установить» или «Добавить на главный экран» и следуйте инструкциям.",
+    "download": "Скачать HTML для работы офлайн",
+    "browserUpdates": "При каждом открытии браузер проверяет обновления.",
+    "updates": "Чтобы обновить установленное приложение, нажмите «Проверить и установить обновления». Новая версия откроется при следующем запуске.",
+    "downloadHelp": "Сохраните текущую версию в автономный HTML-файл. Скачивание не обновляет установленное приложение. После обновления скачайте файл снова.",
+    "fixedVersion": "HTML-файл не обновляется автоматически даже при подключении к интернету. Чтобы получить новую версию, скачайте файл ещё раз.",
+    "author": "TaiOne созвучно слову «Тайвань». Надеюсь, если вам понравятся эти маленькие инструменты, Тайвань тоже станет вам чуточку ближе.",
+    "feedback": "Сообщить о проблеме / идея / пожелание",
+    "clear": "Сброс",
+    "checkUpdate": "Проверить и установить обновления",
+    "checking": "Проверка…",
+    "latest": "У вас последняя версия.",
+    "updated": "Новая версия будет доступна при следующем запуске.",
+    "updateFailed": "Не удалось обновить. Проверьте подключение и повторите попытку.",
+    "appTitle": "Beat Echo",
+    "modeCampaign": "Уровни",
+    "modeDaily": "День",
+    "modeRecord": "Запись",
+    "mute": "Mute sound",
+    "unmute": "Unmute sound",
+    "phaseIdle": "Listen, then echo the groove",
+    "phaseListen": "Listen…",
+    "phaseCountIn": "Count-in",
+    "phaseEcho": "Your turn",
+    "phaseDone": "Timing report",
+    "phaseRecWait": "Count-in…",
+    "phaseRec": "Recording 1 bar…",
+    "phaseRecReady": "Groove ready",
+    "phasePreview": "Previewing…",
+    "btnListen": "Слушать",
+    "btnReplay": "Повтор",
+    "btnRetry": "Снова",
+    "btnNext": "Далее",
+    "btnRec": "Record",
+    "btnPreview": "Preview",
+    "btnShare": "Поделиться",
+    "btnExitChallenge": "Exit",
+    "btnPlayChallenge": "Play",
+    "metroToggle": "Click guide during echo",
+    "bpmLabel": "BPM",
+    "accLabel": "ACC",
+    "comboLabel": "COMBO",
+    "scoreLabel": "SCORE",
+    "hitsLabel": "HITS",
+    "avgLabel": "AVG",
+    "early": "early",
+    "late": "late",
+    "onTime": "on beat",
+    "perfect": "Perfect",
+    "good": "Good",
+    "miss": "Miss",
+    "extra": "Extra",
+    "kick": "Kick",
+    "snare": "Snare",
+    "hihat": "Hi-Hat",
+    "barLabel": "BAR",
+    "dailyTitle": "Ритм дня",
+    "sharedTitle": "Общий ритм",
+    "customTitle": "My Groove",
+    "copied": "Link copied",
+    "copyFailed": "Copy failed",
+    "recEmpty": "Tap pads while recording",
+    "recHint": "Record 1 bar — exact timing is packed into #r= link",
+    "sharedHint": "Friend groove loaded — echo it back",
+    "badLink": "Invalid rhythm link",
+    "bestLabel": "Best",
+    "resetProgress": "Reset records",
+    "resetDone": "Records cleared",
+    "helpHow": "How to play",
+    "helpHowBody": "Listen to 1–2 bars, then tap the groove back after the count-in. Multi-touch works on phones, or press D (Kick), F (Snare), J (Hi-Hat). Space starts or retries, R replays. Green = Perfect (±25ms), Amber = Good (±60ms), Red = Miss.",
+    "helpCreate": "Create & share (#r=...)",
+    "helpCreateBody": "Open Create, pick a BPM, record 1 bar, and press Share. Your voices and millisecond timing pack into the URL hash — nothing is uploaded.",
+    "lvl1": "Four Pulse",
+    "lvl2": "Backbeat",
+    "lvl3": "Pocket Bounce",
+    "lvl4": "Offbeat Push",
+    "lvl5": "Double Kick",
+    "lvl6": "Classic Funk",
+    "lvl7": "Triplet Shuffle",
+    "lvl8": "Neo-Soul Swing",
+    "lvl9": "Two-Bar Break",
+    "lvl10": "Break Finale",
+    "phaseReplay": "Повтор демо…",
+    "btnTest": "Тест",
+    "resetConfirm": "Нажмите ещё раз для сброса",
+    "windowHint": "Perfect ±25ms · Good ±60ms"
+  },
+  "tr": {
+    "name": "Türkçe",
+    "pastTitle": "Sürüm geçmişi",
+    "pastCurrent": "Geçerli sürüm",
+    "pastHint": "Ayarları ayrı tutulan sabit bir sürümü yeni sekmede açın veya HTML dosyasını indirin. Geçerli sürüm değişmez.",
+    "openPast": "Aç",
+    "savePast": "İndir",
+    "pastAll": "Tüm sürümleri göster",
+    "pastLoading": "Yükleniyor…",
+    "pastEmpty": "Önceki sürüm yok.",
+    "pastUnavailable": "Bağlantıyı kontrol edip sürüm geçmişini yeniden açın.",
+    "language": "Dil",
+    "auto": "Otomatik",
+    "help": "Yardım",
+    "close": "Kapat",
+    "installApple": "Safari’de Paylaş → Ana Ekrana Ekle → Ekle seçeneklerine dokunun.",
+    "installAndroid": "Chrome’da ⋮ menüsünü açın, Yükle veya Ana ekrana ekle seçeneğine dokunun ve talimatları izleyin.",
+    "download": "Çevrimdışı HTML dosyasını indir",
+    "browserUpdates": "Tarayıcı her açılışta güncellemeleri denetler.",
+    "updates": "Yüklü uygulamayı güncellemek için “Güncellemeleri denetle ve yükle” seçeneğine dokunun. Yeni sürüm bir sonraki açılışta etkinleşir.",
+    "downloadHelp": "Geçerli sürümü çevrimdışı HTML olarak kaydeder. Yüklü uygulama güncellenmez. Güncellemeden sonra dosyayı yeniden indirin.",
+    "fixedVersion": "HTML dosyası internete bağlıyken bile otomatik olarak güncellenmez. Yeni sürüm için dosyayı yeniden indirin.",
+    "author": "TaiOne, Tayvan gibi okunuyor. Umarım bu küçük araçları beğenir ve Tayvan’ı da biraz daha seversiniz.",
+    "feedback": "Sorun bildir / öneri / yeni uygulama isteği",
+    "clear": "Sıfırla",
+    "checkUpdate": "Güncellemeleri denetle ve yükle",
+    "checking": "Kontrol ediliyor…",
+    "latest": "Sürüm güncel.",
+    "updated": "Güncelleme bir sonraki açılışta uygulanacak.",
+    "updateFailed": "Güncelleme başarısız. Bağlantıyı kontrol edip tekrar deneyin.",
+    "appTitle": "Beat Echo",
+    "modeCampaign": "Seviye",
+    "modeDaily": "Günlük",
+    "modeRecord": "Kayıt",
+    "mute": "Mute sound",
+    "unmute": "Unmute sound",
+    "phaseIdle": "Listen, then echo the groove",
+    "phaseListen": "Listen…",
+    "phaseCountIn": "Count-in",
+    "phaseEcho": "Your turn",
+    "phaseDone": "Timing report",
+    "phaseRecWait": "Count-in…",
+    "phaseRec": "Recording 1 bar…",
+    "phaseRecReady": "Groove ready",
+    "phasePreview": "Previewing…",
+    "btnListen": "Dinle",
+    "btnReplay": "Tekrar",
+    "btnRetry": "Yeniden",
+    "btnNext": "İleri",
+    "btnRec": "Record",
+    "btnPreview": "Preview",
+    "btnShare": "Paylaş",
+    "btnExitChallenge": "Exit",
+    "btnPlayChallenge": "Play",
+    "metroToggle": "Click guide during echo",
+    "bpmLabel": "BPM",
+    "accLabel": "ACC",
+    "comboLabel": "COMBO",
+    "scoreLabel": "SCORE",
+    "hitsLabel": "HITS",
+    "avgLabel": "AVG",
+    "early": "early",
+    "late": "late",
+    "onTime": "on beat",
+    "perfect": "Perfect",
+    "good": "Good",
+    "miss": "Miss",
+    "extra": "Extra",
+    "kick": "Kick",
+    "snare": "Snare",
+    "hihat": "Hi-Hat",
+    "barLabel": "BAR",
+    "dailyTitle": "Günlük ritim",
+    "sharedTitle": "Paylaşılan ritim",
+    "customTitle": "My Groove",
+    "copied": "Link copied",
+    "copyFailed": "Copy failed",
+    "recEmpty": "Tap pads while recording",
+    "recHint": "Record 1 bar — exact timing is packed into #r= link",
+    "sharedHint": "Friend groove loaded — echo it back",
+    "badLink": "Invalid rhythm link",
+    "bestLabel": "Best",
+    "resetProgress": "Reset records",
+    "resetDone": "Records cleared",
+    "helpHow": "How to play",
+    "helpHowBody": "Listen to 1–2 bars, then tap the groove back after the count-in. Multi-touch works on phones, or press D (Kick), F (Snare), J (Hi-Hat). Space starts or retries, R replays. Green = Perfect (±25ms), Amber = Good (±60ms), Red = Miss.",
+    "helpCreate": "Create & share (#r=...)",
+    "helpCreateBody": "Open Create, pick a BPM, record 1 bar, and press Share. Your voices and millisecond timing pack into the URL hash — nothing is uploaded.",
+    "lvl1": "Four Pulse",
+    "lvl2": "Backbeat",
+    "lvl3": "Pocket Bounce",
+    "lvl4": "Offbeat Push",
+    "lvl5": "Double Kick",
+    "lvl6": "Classic Funk",
+    "lvl7": "Triplet Shuffle",
+    "lvl8": "Neo-Soul Swing",
+    "lvl9": "Two-Bar Break",
+    "lvl10": "Break Finale",
+    "phaseReplay": "Demo tekrarlanıyor…",
+    "btnTest": "Dene",
+    "resetConfirm": "Onaylamak için tekrar dokun",
+    "windowHint": "Perfect ±25ms · Good ±60ms"
+  },
+  "ar": {
+    "name": "العربية",
+    "pastTitle": "سجل الإصدارات",
+    "pastCurrent": "الإصدار الحالي",
+    "pastHint": "افتح إصدارًا ثابتًا بإعدادات مستقلة في علامة تبويب جديدة أو نزّل ملف HTML. لن يتغير الإصدار الحالي.",
+    "openPast": "فتح",
+    "savePast": "تنزيل",
+    "pastAll": "عرض كل الإصدارات",
+    "pastLoading": "جارٍ التحميل…",
+    "pastEmpty": "لا توجد إصدارات سابقة متاحة.",
+    "pastUnavailable": "تحقق من الاتصال بالإنترنت وافتح سجل الإصدارات مجددًا.",
+    "language": "اللغة",
+    "auto": "تلقائي",
+    "help": "المساعدة",
+    "close": "إغلاق",
+    "installApple": "في Safari اختر مشاركة ← إضافة إلى الشاشة الرئيسية ← إضافة.",
+    "installAndroid": "في Chrome، افتح قائمة ⋮ واختر «تثبيت» أو «إضافة إلى الشاشة الرئيسية»، ثم اتبع التعليمات.",
+    "download": "تنزيل ملف HTML للعمل دون اتصال",
+    "browserUpdates": "يتحقق المتصفح من التحديثات عند كل فتح.",
+    "updates": "لتحديث التطبيق المثبّت، اختر «التحقق من التحديثات وتثبيتها». يسري التحديث عند فتح التطبيق مجددًا.",
+    "downloadHelp": "احفظ الإصدار الحالي كملف HTML للاستخدام دون اتصال. لا يؤدي التنزيل إلى تحديث التطبيق المثبّت. نزّل الملف مجددًا بعد التحديث.",
+    "fixedVersion": "لا يتحدّث ملف HTML تلقائيًا حتى عند الاتصال بالإنترنت. نزّله مرة أخرى للحصول على إصدار أحدث.",
+    "author": "يُشبه نطق TaiOne اسم تايوان. إذا أعجبتك هذه الأدوات الصغيرة، فأتمنى أن تحبّ تايوان أكثر قليلًا أيضًا.",
+    "feedback": "الإبلاغ عن مشكلة / اقتراح / أمنية",
+    "clear": "مسح",
+    "checkUpdate": "التحقق من التحديثات وتثبيتها",
+    "checking": "جارٍ التحقّق…",
+    "latest": "لديك أحدث إصدار.",
+    "updated": "سيُطبَّق التحديث عند فتح التطبيق في المرة القادمة.",
+    "updateFailed": "تعذّر التحديث. تحقّق من الاتصال وحاول مجددًا.",
+    "appTitle": "صدى الإيقاع",
+    "modeCampaign": "مستويات",
+    "modeDaily": "يومي",
+    "modeRecord": "تسجيل",
+    "mute": "Mute sound",
+    "unmute": "Unmute sound",
+    "phaseIdle": "Listen, then echo the groove",
+    "phaseListen": "Listen…",
+    "phaseCountIn": "Count-in",
+    "phaseEcho": "Your turn",
+    "phaseDone": "Timing report",
+    "phaseRecWait": "Count-in…",
+    "phaseRec": "Recording 1 bar…",
+    "phaseRecReady": "Groove ready",
+    "phasePreview": "Previewing…",
+    "btnListen": "استمع",
+    "btnReplay": "إعادة",
+    "btnRetry": "مجددًا",
+    "btnNext": "التالي",
+    "btnRec": "Record",
+    "btnPreview": "Preview",
+    "btnShare": "مشاركة",
+    "btnExitChallenge": "Exit",
+    "btnPlayChallenge": "Play",
+    "metroToggle": "Click guide during echo",
+    "bpmLabel": "BPM",
+    "accLabel": "ACC",
+    "comboLabel": "COMBO",
+    "scoreLabel": "SCORE",
+    "hitsLabel": "HITS",
+    "avgLabel": "AVG",
+    "early": "early",
+    "late": "late",
+    "onTime": "on beat",
+    "perfect": "Perfect",
+    "good": "Good",
+    "miss": "Miss",
+    "extra": "Extra",
+    "kick": "باس",
+    "snare": "سنير",
+    "hihat": "هاي هات",
+    "barLabel": "BAR",
+    "dailyTitle": "إيقاع اليوم",
+    "sharedTitle": "إيقاع مشترك",
+    "customTitle": "My Groove",
+    "copied": "Link copied",
+    "copyFailed": "Copy failed",
+    "recEmpty": "Tap pads while recording",
+    "recHint": "Record 1 bar — exact timing is packed into #r= link",
+    "sharedHint": "Friend groove loaded — echo it back",
+    "badLink": "Invalid rhythm link",
+    "bestLabel": "Best",
+    "resetProgress": "Reset records",
+    "resetDone": "Records cleared",
+    "helpHow": "How to play",
+    "helpHowBody": "Listen to 1–2 bars, then tap the groove back after the count-in. Multi-touch works on phones, or press D (Kick), F (Snare), J (Hi-Hat). Space starts or retries, R replays. Green = Perfect (±25ms), Amber = Good (±60ms), Red = Miss.",
+    "helpCreate": "Create & share (#r=...)",
+    "helpCreateBody": "Open Create, pick a BPM, record 1 bar, and press Share. Your voices and millisecond timing pack into the URL hash — nothing is uploaded.",
+    "lvl1": "Four Pulse",
+    "lvl2": "Backbeat",
+    "lvl3": "Pocket Bounce",
+    "lvl4": "Offbeat Push",
+    "lvl5": "Double Kick",
+    "lvl6": "Classic Funk",
+    "lvl7": "Triplet Shuffle",
+    "lvl8": "Neo-Soul Swing",
+    "lvl9": "Two-Bar Break",
+    "lvl10": "Break Finale",
+    "phaseReplay": "إعادة تشغيل العرض…",
+    "btnTest": "اختبار",
+    "resetConfirm": "اضغط مرة أخرى للتأكيد",
+    "windowHint": "Perfect ±25ms · Good ±60ms"
+  },
+  "hi": {
+    "name": "हिन्दी",
+    "pastTitle": "संस्करण इतिहास",
+    "pastCurrent": "मौजूदा संस्करण",
+    "pastHint": "अलग सेटिंग वाला पुराना संस्करण नए टैब में खोलें या HTML फ़ाइल डाउनलोड करें। यह अपने आप अपडेट नहीं होगा और मौजूदा संस्करण नहीं बदलेगा।",
+    "openPast": "खोलें",
+    "savePast": "डाउनलोड करें",
+    "pastAll": "सभी संस्करण दिखाएँ",
+    "pastLoading": "लोड हो रहा है…",
+    "pastEmpty": "कोई पुराना संस्करण उपलब्ध नहीं है।",
+    "pastUnavailable": "इंटरनेट कनेक्शन जाँचें और इतिहास फिर से खोलें।",
+    "language": "भाषा",
+    "auto": "स्वचालित",
+    "help": "सहायता",
+    "close": "बंद करें",
+    "installApple": "Safari में शेयर करें → होम स्क्रीन पर जोड़ें → जोड़ें पर टैप करें।",
+    "installAndroid": "Chrome में ⋮ मेन्यू खोलें, इंस्टॉल करें या होम स्क्रीन पर जोड़ें चुनें और निर्देशों का पालन करें।",
+    "download": "ऑफ़लाइन इस्तेमाल के लिए HTML डाउनलोड करें",
+    "browserUpdates": "ब्राउज़र हर बार खोलने पर अपडेट जाँचता है।",
+    "updates": "इंस्टॉल किए गए ऐप को अपडेट करने के लिए “अपडेट देखें और इंस्टॉल करें” चुनें। अगली बार खोलने पर नया संस्करण चलेगा।",
+    "downloadHelp": "मौजूदा संस्करण को ऑफ़लाइन HTML फ़ाइल में सहेजें। डाउनलोड से इंस्टॉल किया गया ऐप अपडेट नहीं होगा। अपडेट के बाद फ़ाइल फिर डाउनलोड करें।",
+    "fixedVersion": "इंटरनेट से जुड़े होने पर भी HTML फ़ाइल अपने आप अपडेट नहीं होती। नए संस्करण के लिए इसे दोबारा डाउनलोड करें।",
+    "author": "TaiOne सुनने में ताइवान जैसा लगता है। उम्मीद है कि अगर आपको ये छोटे-छोटे टूल पसंद आएँ, तो ताइवान भी थोड़ा और प्यारा लगेगा।",
+    "feedback": "समस्या रिपोर्ट / सुझाव / नए ऐप का अनुरोध",
+    "clear": "रीसेट",
+    "checkUpdate": "अपडेट देखें और इंस्टॉल करें",
+    "checking": "जाँच जारी है…",
+    "latest": "आपके पास नवीनतम संस्करण है।",
+    "updated": "अगली बार ऐप खोलने पर नया संस्करण लागू होगा।",
+    "updateFailed": "अपडेट नहीं हुआ। कनेक्शन जाँचकर फिर प्रयास करें।",
+    "appTitle": "Beat Echo",
+    "modeCampaign": "स्तर",
+    "modeDaily": "दैनिक",
+    "modeRecord": "रिकॉर्ड",
+    "mute": "Mute sound",
+    "unmute": "Unmute sound",
+    "phaseIdle": "Listen, then echo the groove",
+    "phaseListen": "Listen…",
+    "phaseCountIn": "Count-in",
+    "phaseEcho": "Your turn",
+    "phaseDone": "Timing report",
+    "phaseRecWait": "Count-in…",
+    "phaseRec": "Recording 1 bar…",
+    "phaseRecReady": "Groove ready",
+    "phasePreview": "Previewing…",
+    "btnListen": "सुनें",
+    "btnReplay": "दोहराएँ",
+    "btnRetry": "फिर से",
+    "btnNext": "अगला",
+    "btnRec": "Record",
+    "btnPreview": "Preview",
+    "btnShare": "साझा करें",
+    "btnExitChallenge": "Exit",
+    "btnPlayChallenge": "Play",
+    "metroToggle": "Click guide during echo",
+    "bpmLabel": "BPM",
+    "accLabel": "ACC",
+    "comboLabel": "COMBO",
+    "scoreLabel": "SCORE",
+    "hitsLabel": "HITS",
+    "avgLabel": "AVG",
+    "early": "early",
+    "late": "late",
+    "onTime": "on beat",
+    "perfect": "Perfect",
+    "good": "Good",
+    "miss": "Miss",
+    "extra": "Extra",
+    "kick": "Kick",
+    "snare": "Snare",
+    "hihat": "Hi-Hat",
+    "barLabel": "BAR",
+    "dailyTitle": "Daily Groove",
+    "sharedTitle": "Shared Groove",
+    "customTitle": "My Groove",
+    "copied": "Link copied",
+    "copyFailed": "Copy failed",
+    "recEmpty": "Tap pads while recording",
+    "recHint": "Record 1 bar — exact timing is packed into #r= link",
+    "sharedHint": "Friend groove loaded — echo it back",
+    "badLink": "Invalid rhythm link",
+    "bestLabel": "Best",
+    "resetProgress": "Reset records",
+    "resetDone": "Records cleared",
+    "helpHow": "How to play",
+    "helpHowBody": "Listen to 1–2 bars, then tap the groove back after the count-in. Multi-touch works on phones, or press D (Kick), F (Snare), J (Hi-Hat). Space starts or retries, R replays. Green = Perfect (±25ms), Amber = Good (±60ms), Red = Miss.",
+    "helpCreate": "Create & share (#r=...)",
+    "helpCreateBody": "Open Create, pick a BPM, record 1 bar, and press Share. Your voices and millisecond timing pack into the URL hash — nothing is uploaded.",
+    "lvl1": "Four Pulse",
+    "lvl2": "Backbeat",
+    "lvl3": "Pocket Bounce",
+    "lvl4": "Offbeat Push",
+    "lvl5": "Double Kick",
+    "lvl6": "Classic Funk",
+    "lvl7": "Triplet Shuffle",
+    "lvl8": "Neo-Soul Swing",
+    "lvl9": "Two-Bar Break",
+    "lvl10": "Break Finale",
+    "phaseReplay": "डेमो फिर बज रहा है…",
+    "btnTest": "परखें",
+    "resetConfirm": "पुष्टि के लिए फिर टैप करें",
+    "windowHint": "Perfect ±25ms · Good ±60ms"
+  },
+  "bn": {
+    "name": "বাংলা",
+    "pastTitle": "সংস্করণের ইতিহাস",
+    "pastCurrent": "বর্তমান সংস্করণ",
+    "pastHint": "আলাদা সেটিংসসহ পুরোনো সংস্করণ নতুন ট্যাবে খুলুন বা HTML ফাইল ডাউনলোড করুন। এটি নিজে থেকে আপডেট হবে না এবং বর্তমান সংস্করণ বদলাবে না।",
+    "openPast": "খুলুন",
+    "savePast": "ডাউনলোড",
+    "pastAll": "সব সংস্করণ দেখুন",
+    "pastLoading": "লোড হচ্ছে…",
+    "pastEmpty": "কোনো পুরোনো সংস্করণ নেই।",
+    "pastUnavailable": "ইন্টারনেট সংযোগ দেখে আবার ইতিহাস খুলুন।",
+    "language": "ভাষা",
+    "auto": "স্বয়ংক্রিয়",
+    "help": "সহায়তা",
+    "close": "বন্ধ করুন",
+    "installApple": "Safari-তে শেয়ার → হোম স্ক্রিনে যোগ করুন → যোগ করুন চাপুন।",
+    "installAndroid": "Chrome-এ ⋮ মেনু খুলুন, ইনস্টল করুন বা হোম স্ক্রিনে যোগ করুন বেছে নিন এবং নির্দেশনা অনুসরণ করুন।",
+    "download": "অফলাইনে ব্যবহারের জন্য HTML ডাউনলোড করুন",
+    "browserUpdates": "ব্রাউজার প্রতিবার খোলার সময় আপডেট খোঁজে।",
+    "updates": "ইনস্টল করা অ্যাপ আপডেট করতে “আপডেট খুঁজুন ও ইনস্টল করুন” বেছে নিন। পরের বার খুললে নতুন সংস্করণ চালু হবে।",
+    "downloadHelp": "বর্তমান সংস্করণ অফলাইন HTML ফাইল হিসেবে রাখুন। ডাউনলোড করলে ইনস্টল করা অ্যাপ আপডেট হয় না। আপডেটের পর আবার ডাউনলোড করুন।",
+    "fixedVersion": "ইন্টারনেট সংযোগ থাকলেও HTML ফাইল নিজে থেকে আপডেট হয় না। নতুন সংস্করণের জন্য আবার ডাউনলোড করুন।",
+    "author": "TaiOne নামটি শুনতে তাইওয়ানের মতো। আশা করি এই ছোট ছোট টুলগুলো আপনার ভালো লাগলে তাইওয়ানকেও আরেকটু বেশি ভালো লাগবে।",
+    "feedback": "সমস্যা জানান / পরামর্শ / নতুন অ্যাপের অনুরোধ",
+    "clear": "মুছুন",
+    "checkUpdate": "আপডেট খুঁজুন ও ইনস্টল করুন",
+    "checking": "যাচাই চলছে…",
+    "latest": "আপনার কাছে সর্বশেষ সংস্করণ আছে।",
+    "updated": "পরের বার অ্যাপ খুললে নতুন সংস্করণ চালু হবে।",
+    "updateFailed": "আপডেট হয়নি। সংযোগ দেখে আবার চেষ্টা করুন।",
+    "appTitle": "Beat Echo",
+    "modeCampaign": "স্তর",
+    "modeDaily": "দৈনিক",
+    "modeRecord": "রেকর্ড",
+    "mute": "Mute sound",
+    "unmute": "Unmute sound",
+    "phaseIdle": "Listen, then echo the groove",
+    "phaseListen": "Listen…",
+    "phaseCountIn": "Count-in",
+    "phaseEcho": "Your turn",
+    "phaseDone": "Timing report",
+    "phaseRecWait": "Count-in…",
+    "phaseRec": "Recording 1 bar…",
+    "phaseRecReady": "Groove ready",
+    "phasePreview": "Previewing…",
+    "btnListen": "শুনুন",
+    "btnReplay": "আবার",
+    "btnRetry": "পুনরায়",
+    "btnNext": "পরবর্তী",
+    "btnRec": "Record",
+    "btnPreview": "Preview",
+    "btnShare": "শেয়ার",
+    "btnExitChallenge": "Exit",
+    "btnPlayChallenge": "Play",
+    "metroToggle": "Click guide during echo",
+    "bpmLabel": "BPM",
+    "accLabel": "ACC",
+    "comboLabel": "COMBO",
+    "scoreLabel": "SCORE",
+    "hitsLabel": "HITS",
+    "avgLabel": "AVG",
+    "early": "early",
+    "late": "late",
+    "onTime": "on beat",
+    "perfect": "Perfect",
+    "good": "Good",
+    "miss": "Miss",
+    "extra": "Extra",
+    "kick": "Kick",
+    "snare": "Snare",
+    "hihat": "Hi-Hat",
+    "barLabel": "BAR",
+    "dailyTitle": "Daily Groove",
+    "sharedTitle": "Shared Groove",
+    "customTitle": "My Groove",
+    "copied": "Link copied",
+    "copyFailed": "Copy failed",
+    "recEmpty": "Tap pads while recording",
+    "recHint": "Record 1 bar — exact timing is packed into #r= link",
+    "sharedHint": "Friend groove loaded — echo it back",
+    "badLink": "Invalid rhythm link",
+    "bestLabel": "Best",
+    "resetProgress": "Reset records",
+    "resetDone": "Records cleared",
+    "helpHow": "How to play",
+    "helpHowBody": "Listen to 1–2 bars, then tap the groove back after the count-in. Multi-touch works on phones, or press D (Kick), F (Snare), J (Hi-Hat). Space starts or retries, R replays. Green = Perfect (±25ms), Amber = Good (±60ms), Red = Miss.",
+    "helpCreate": "Create & share (#r=...)",
+    "helpCreateBody": "Open Create, pick a BPM, record 1 bar, and press Share. Your voices and millisecond timing pack into the URL hash — nothing is uploaded.",
+    "lvl1": "Four Pulse",
+    "lvl2": "Backbeat",
+    "lvl3": "Pocket Bounce",
+    "lvl4": "Offbeat Push",
+    "lvl5": "Double Kick",
+    "lvl6": "Classic Funk",
+    "lvl7": "Triplet Shuffle",
+    "lvl8": "Neo-Soul Swing",
+    "lvl9": "Two-Bar Break",
+    "lvl10": "Break Finale",
+    "phaseReplay": "ডেমো আবার চলছে…",
+    "btnTest": "পরীক্ষা",
+    "resetConfirm": "নিশ্চিত করতে আবার ট্যাপ করুন",
+    "windowHint": "Perfect ±25ms · Good ±60ms"
+  },
+  "id": {
+    "name": "Bahasa Indonesia",
+    "pastTitle": "Riwayat versi",
+    "pastCurrent": "Versi saat ini",
+    "pastHint": "Buka versi tetap di tab baru dengan pengaturan terpisah atau unduh file HTML. Versi saat ini tidak berubah.",
+    "openPast": "Buka",
+    "savePast": "Unduh",
+    "pastAll": "Tampilkan semua versi",
+    "pastLoading": "Memuat…",
+    "pastEmpty": "Belum ada versi sebelumnya.",
+    "pastUnavailable": "Periksa koneksi internet dan buka kembali riwayat versi.",
+    "language": "Bahasa",
+    "auto": "Otomatis",
+    "help": "Bantuan",
+    "close": "Tutup",
+    "installApple": "Di Safari, ketuk Bagikan → Tambah ke Layar Utama → Tambah.",
+    "installAndroid": "Di Chrome, buka menu ⋮, pilih Instal atau Tambahkan ke layar utama, lalu ikuti petunjuknya.",
+    "download": "Unduh HTML untuk penggunaan offline",
+    "browserUpdates": "Browser memeriksa pembaruan setiap kali dibuka.",
+    "updates": "Untuk memperbarui aplikasi terinstal, pilih “Periksa dan instal pembaruan”. Versi baru berlaku saat aplikasi dibuka kembali.",
+    "downloadHelp": "Simpan versi saat ini sebagai HTML luring. Unduhan tidak memperbarui aplikasi terinstal. Unduh kembali setelah memperbarui aplikasi.",
+    "fixedVersion": "File HTML tidak diperbarui otomatis meskipun terhubung ke internet. Unduh lagi untuk mendapatkan versi yang lebih baru.",
+    "author": "TaiOne terdengar seperti Taiwan. Jika Anda menyukai alat-alat kecil ini, semoga Anda juga makin menyukai Taiwan.",
+    "feedback": "Laporkan masalah / saran / ide aplikasi",
+    "clear": "Hapus",
+    "checkUpdate": "Periksa dan instal pembaruan",
+    "checking": "Memeriksa…",
+    "latest": "Versi sudah terbaru.",
+    "updated": "Pembaruan akan diterapkan saat aplikasi dibuka kembali.",
+    "updateFailed": "Pembaruan gagal. Periksa koneksi dan coba lagi.",
+    "appTitle": "Beat Echo",
+    "modeCampaign": "Level",
+    "modeDaily": "Harian",
+    "modeRecord": "Rekam",
+    "mute": "Mute sound",
+    "unmute": "Unmute sound",
+    "phaseIdle": "Listen, then echo the groove",
+    "phaseListen": "Listen…",
+    "phaseCountIn": "Count-in",
+    "phaseEcho": "Your turn",
+    "phaseDone": "Timing report",
+    "phaseRecWait": "Count-in…",
+    "phaseRec": "Recording 1 bar…",
+    "phaseRecReady": "Groove ready",
+    "phasePreview": "Previewing…",
+    "btnListen": "Dengar",
+    "btnReplay": "Ulang",
+    "btnRetry": "Coba lagi",
+    "btnNext": "Lanjut",
+    "btnRec": "Record",
+    "btnPreview": "Preview",
+    "btnShare": "Bagikan",
+    "btnExitChallenge": "Exit",
+    "btnPlayChallenge": "Play",
+    "metroToggle": "Click guide during echo",
+    "bpmLabel": "BPM",
+    "accLabel": "ACC",
+    "comboLabel": "COMBO",
+    "scoreLabel": "SCORE",
+    "hitsLabel": "HITS",
+    "avgLabel": "AVG",
+    "early": "early",
+    "late": "late",
+    "onTime": "on beat",
+    "perfect": "Perfect",
+    "good": "Good",
+    "miss": "Miss",
+    "extra": "Extra",
+    "kick": "Kick",
+    "snare": "Snare",
+    "hihat": "Hi-Hat",
+    "barLabel": "BAR",
+    "dailyTitle": "Daily Groove",
+    "sharedTitle": "Shared Groove",
+    "customTitle": "My Groove",
+    "copied": "Link copied",
+    "copyFailed": "Copy failed",
+    "recEmpty": "Tap pads while recording",
+    "recHint": "Record 1 bar — exact timing is packed into #r= link",
+    "sharedHint": "Friend groove loaded — echo it back",
+    "badLink": "Invalid rhythm link",
+    "bestLabel": "Best",
+    "resetProgress": "Reset records",
+    "resetDone": "Records cleared",
+    "helpHow": "How to play",
+    "helpHowBody": "Listen to 1–2 bars, then tap the groove back after the count-in. Multi-touch works on phones, or press D (Kick), F (Snare), J (Hi-Hat). Space starts or retries, R replays. Green = Perfect (±25ms), Amber = Good (±60ms), Red = Miss.",
+    "helpCreate": "Create & share (#r=...)",
+    "helpCreateBody": "Open Create, pick a BPM, record 1 bar, and press Share. Your voices and millisecond timing pack into the URL hash — nothing is uploaded.",
+    "lvl1": "Four Pulse",
+    "lvl2": "Backbeat",
+    "lvl3": "Pocket Bounce",
+    "lvl4": "Offbeat Push",
+    "lvl5": "Double Kick",
+    "lvl6": "Classic Funk",
+    "lvl7": "Triplet Shuffle",
+    "lvl8": "Neo-Soul Swing",
+    "lvl9": "Two-Bar Break",
+    "lvl10": "Break Finale",
+    "phaseReplay": "Memutar ulang demo…",
+    "btnTest": "Coba",
+    "resetConfirm": "Ketuk lagi untuk konfirmasi",
+    "windowHint": "Perfect ±25ms · Good ±60ms"
+  },
+  "vi": {
+    "name": "Tiếng Việt",
+    "pastTitle": "Lịch sử phiên bản",
+    "pastCurrent": "Phiên bản hiện tại",
+    "pastHint": "Mở phiên bản cố định trong thẻ mới với cài đặt riêng hoặc tải tệp HTML. Phiên bản hiện tại không thay đổi.",
+    "openPast": "Mở",
+    "savePast": "Tải xuống",
+    "pastAll": "Hiện tất cả phiên bản",
+    "pastLoading": "Đang tải…",
+    "pastEmpty": "Chưa có phiên bản cũ.",
+    "pastUnavailable": "Kiểm tra kết nối rồi mở lại lịch sử phiên bản.",
+    "language": "Ngôn ngữ",
+    "auto": "Tự động",
+    "help": "Hướng dẫn",
+    "close": "Đóng",
+    "installApple": "Trong Safari, chạm Chia sẻ → Thêm vào MH chính → Thêm.",
+    "installAndroid": "Trong Chrome, mở trình đơn ⋮, chọn Cài đặt hoặc Thêm vào màn hình chính rồi làm theo hướng dẫn.",
+    "download": "Tải tệp HTML dùng ngoại tuyến",
+    "browserUpdates": "Trình duyệt kiểm tra cập nhật mỗi khi mở.",
+    "updates": "Để cập nhật ứng dụng đã cài, chọn “Kiểm tra và cài đặt bản cập nhật”. Phiên bản mới có hiệu lực vào lần mở tiếp theo.",
+    "downloadHelp": "Lưu phiên bản hiện tại dưới dạng HTML ngoại tuyến. Việc tải xuống không cập nhật ứng dụng đã cài. Hãy tải lại tệp sau khi cập nhật.",
+    "fixedVersion": "Tệp HTML không tự cập nhật ngay cả khi có mạng. Hãy tải lại để dùng phiên bản mới hơn.",
+    "author": "TaiOne nghe gần giống Taiwan, tên tiếng Anh của Đài Loan. Nếu bạn thích những công cụ nhỏ này, hy vọng bạn cũng sẽ yêu Đài Loan thêm một chút.",
+    "feedback": "Báo lỗi / góp ý / đề xuất ứng dụng",
+    "clear": "Xóa",
+    "checkUpdate": "Kiểm tra và cài đặt bản cập nhật",
+    "checking": "Đang kiểm tra…",
+    "latest": "Bạn đang dùng phiên bản mới nhất.",
+    "updated": "Bản cập nhật sẽ có hiệu lực khi mở ứng dụng lần tới.",
+    "updateFailed": "Không thể cập nhật. Hãy kiểm tra kết nối và thử lại.",
+    "appTitle": "Beat Echo",
+    "modeCampaign": "Cấp độ",
+    "modeDaily": "Hằng ngày",
+    "modeRecord": "Tự tạo",
+    "mute": "Mute sound",
+    "unmute": "Unmute sound",
+    "phaseIdle": "Listen, then echo the groove",
+    "phaseListen": "Listen…",
+    "phaseCountIn": "Count-in",
+    "phaseEcho": "Your turn",
+    "phaseDone": "Timing report",
+    "phaseRecWait": "Count-in…",
+    "phaseRec": "Recording 1 bar…",
+    "phaseRecReady": "Groove ready",
+    "phasePreview": "Previewing…",
+    "btnListen": "Nghe",
+    "btnReplay": "Nghe lại",
+    "btnRetry": "Thử lại",
+    "btnNext": "Tiếp",
+    "btnRec": "Record",
+    "btnPreview": "Preview",
+    "btnShare": "Chia sẻ",
+    "btnExitChallenge": "Exit",
+    "btnPlayChallenge": "Play",
+    "metroToggle": "Click guide during echo",
+    "bpmLabel": "BPM",
+    "accLabel": "ACC",
+    "comboLabel": "COMBO",
+    "scoreLabel": "SCORE",
+    "hitsLabel": "HITS",
+    "avgLabel": "AVG",
+    "early": "early",
+    "late": "late",
+    "onTime": "on beat",
+    "perfect": "Perfect",
+    "good": "Good",
+    "miss": "Miss",
+    "extra": "Extra",
+    "kick": "Kick",
+    "snare": "Snare",
+    "hihat": "Hi-Hat",
+    "barLabel": "BAR",
+    "dailyTitle": "Daily Groove",
+    "sharedTitle": "Shared Groove",
+    "customTitle": "My Groove",
+    "copied": "Link copied",
+    "copyFailed": "Copy failed",
+    "recEmpty": "Tap pads while recording",
+    "recHint": "Record 1 bar — exact timing is packed into #r= link",
+    "sharedHint": "Friend groove loaded — echo it back",
+    "badLink": "Invalid rhythm link",
+    "bestLabel": "Best",
+    "resetProgress": "Reset records",
+    "resetDone": "Records cleared",
+    "helpHow": "How to play",
+    "helpHowBody": "Listen to 1–2 bars, then tap the groove back after the count-in. Multi-touch works on phones, or press D (Kick), F (Snare), J (Hi-Hat). Space starts or retries, R replays. Green = Perfect (±25ms), Amber = Good (±60ms), Red = Miss.",
+    "helpCreate": "Create & share (#r=...)",
+    "helpCreateBody": "Open Create, pick a BPM, record 1 bar, and press Share. Your voices and millisecond timing pack into the URL hash — nothing is uploaded.",
+    "lvl1": "Four Pulse",
+    "lvl2": "Backbeat",
+    "lvl3": "Pocket Bounce",
+    "lvl4": "Offbeat Push",
+    "lvl5": "Double Kick",
+    "lvl6": "Classic Funk",
+    "lvl7": "Triplet Shuffle",
+    "lvl8": "Neo-Soul Swing",
+    "lvl9": "Two-Bar Break",
+    "lvl10": "Break Finale",
+    "phaseReplay": "Đang phát lại mẫu…",
+    "btnTest": "Thử đánh",
+    "resetConfirm": "Chạm lần nữa để xác nhận",
+    "windowHint": "Perfect ±25ms · Good ±60ms"
+  },
+  "th": {
+    "name": "ไทย",
+    "pastTitle": "ประวัติเวอร์ชัน",
+    "pastCurrent": "เวอร์ชันปัจจุบัน",
+    "pastHint": "เปิดเวอร์ชันเก่าที่ไม่อัปเดตอัตโนมัติในแท็บใหม่โดยแยกการตั้งค่า หรือดาวน์โหลดไฟล์ HTML เวอร์ชันปัจจุบันจะไม่เปลี่ยนแปลง",
+    "openPast": "เปิด",
+    "savePast": "ดาวน์โหลด",
+    "pastAll": "แสดงทุกเวอร์ชัน",
+    "pastLoading": "กำลังโหลด…",
+    "pastEmpty": "ไม่มีเวอร์ชันเก่าให้ใช้",
+    "pastUnavailable": "ตรวจสอบการเชื่อมต่อแล้วเปิดประวัติเวอร์ชันอีกครั้ง",
+    "language": "ภาษา",
+    "auto": "อัตโนมัติ",
+    "help": "วิธีใช้",
+    "close": "ปิด",
+    "installApple": "ใน Safari แตะแชร์ → เพิ่มไปยังหน้าจอโฮม → เพิ่ม",
+    "installAndroid": "ใน Chrome ให้เปิดเมนู ⋮ เลือกติดตั้งหรือเพิ่มลงในหน้าจอหลัก แล้วทำตามคำแนะนำ",
+    "download": "ดาวน์โหลด HTML สำหรับใช้ออฟไลน์",
+    "browserUpdates": "เบราว์เซอร์จะตรวจสอบการอัปเดตทุกครั้งที่เปิด",
+    "updates": "หากต้องการอัปเดตแอปที่ติดตั้ง ให้เลือก “ตรวจสอบและติดตั้งการอัปเดต” เวอร์ชันใหม่จะมีผลเมื่อเปิดครั้งถัดไป",
+    "downloadHelp": "บันทึกเวอร์ชันปัจจุบันเป็นไฟล์ HTML ออฟไลน์ การดาวน์โหลดจะไม่อัปเดตแอปที่ติดตั้ง โปรดดาวน์โหลดไฟล์อีกครั้งหลังอัปเดต",
+    "fixedVersion": "ไฟล์ HTML จะไม่อัปเดตอัตโนมัติแม้จะเชื่อมต่ออินเทอร์เน็ต หากต้องการเวอร์ชันใหม่ ให้ดาวน์โหลดอีกครั้ง",
+    "author": "TaiOne ออกเสียงคล้ายกับคำว่าไต้หวัน ถ้าคุณชอบเครื่องมือเล็ก ๆ เหล่านี้ ก็หวังว่าคุณจะชอบไต้หวันมากขึ้นอีกนิดด้วย",
+    "feedback": "แจ้งปัญหา / ข้อเสนอแนะ / ขอแอปใหม่",
+    "clear": "ล้าง",
+    "checkUpdate": "ตรวจสอบและติดตั้งการอัปเดต",
+    "checking": "กำลังตรวจสอบ…",
+    "latest": "คุณใช้เวอร์ชันล่าสุดแล้ว",
+    "updated": "เวอร์ชันใหม่จะมีผลเมื่อเปิดแอปครั้งถัดไป",
+    "updateFailed": "อัปเดตไม่สำเร็จ โปรดตรวจสอบการเชื่อมต่อแล้วลองอีกครั้ง",
+    "appTitle": "Beat Echo",
+    "modeCampaign": "ด่าน",
+    "modeDaily": "รายวัน",
+    "modeRecord": "อัดเอง",
+    "mute": "Mute sound",
+    "unmute": "Unmute sound",
+    "phaseIdle": "Listen, then echo the groove",
+    "phaseListen": "Listen…",
+    "phaseCountIn": "Count-in",
+    "phaseEcho": "Your turn",
+    "phaseDone": "Timing report",
+    "phaseRecWait": "Count-in…",
+    "phaseRec": "Recording 1 bar…",
+    "phaseRecReady": "Groove ready",
+    "phasePreview": "Previewing…",
+    "btnListen": "ฟัง",
+    "btnReplay": "ฟังซ้ำ",
+    "btnRetry": "ลองใหม่",
+    "btnNext": "ถัดไป",
+    "btnRec": "Record",
+    "btnPreview": "Preview",
+    "btnShare": "แชร์",
+    "btnExitChallenge": "Exit",
+    "btnPlayChallenge": "Play",
+    "metroToggle": "Click guide during echo",
+    "bpmLabel": "BPM",
+    "accLabel": "ACC",
+    "comboLabel": "COMBO",
+    "scoreLabel": "SCORE",
+    "hitsLabel": "HITS",
+    "avgLabel": "AVG",
+    "early": "early",
+    "late": "late",
+    "onTime": "on beat",
+    "perfect": "Perfect",
+    "good": "Good",
+    "miss": "Miss",
+    "extra": "Extra",
+    "kick": "Kick",
+    "snare": "Snare",
+    "hihat": "Hi-Hat",
+    "barLabel": "BAR",
+    "dailyTitle": "Daily Groove",
+    "sharedTitle": "Shared Groove",
+    "customTitle": "My Groove",
+    "copied": "Link copied",
+    "copyFailed": "Copy failed",
+    "recEmpty": "Tap pads while recording",
+    "recHint": "Record 1 bar — exact timing is packed into #r= link",
+    "sharedHint": "Friend groove loaded — echo it back",
+    "badLink": "Invalid rhythm link",
+    "bestLabel": "Best",
+    "resetProgress": "Reset records",
+    "resetDone": "Records cleared",
+    "helpHow": "How to play",
+    "helpHowBody": "Listen to 1–2 bars, then tap the groove back after the count-in. Multi-touch works on phones, or press D (Kick), F (Snare), J (Hi-Hat). Space starts or retries, R replays. Green = Perfect (±25ms), Amber = Good (±60ms), Red = Miss.",
+    "helpCreate": "Create & share (#r=...)",
+    "helpCreateBody": "Open Create, pick a BPM, record 1 bar, and press Share. Your voices and millisecond timing pack into the URL hash — nothing is uploaded.",
+    "lvl1": "Four Pulse",
+    "lvl2": "Backbeat",
+    "lvl3": "Pocket Bounce",
+    "lvl4": "Offbeat Push",
+    "lvl5": "Double Kick",
+    "lvl6": "Classic Funk",
+    "lvl7": "Triplet Shuffle",
+    "lvl8": "Neo-Soul Swing",
+    "lvl9": "Two-Bar Break",
+    "lvl10": "Break Finale",
+    "phaseReplay": "กำลังเล่นตัวอย่างซ้ำ…",
+    "btnTest": "ลองตี",
+    "resetConfirm": "แตะอีกครั้งเพื่อยืนยัน",
+    "windowHint": "Perfect ±25ms · Good ±60ms"
+  }
+};
+
+function matchLanguage(tag) {
+  if (!tag) return;
+  const [base, ...parts] = tag.toLowerCase().replaceAll('_', '-').split('-');
+  if (base === 'zh') {
+    if (parts.includes('hant')) return 'zh-TW';
+    if (parts.includes('hans')) return 'zh-CN';
+    return parts.some(part => ['tw', 'hk', 'mo'].includes(part)) ? 'zh-TW' : 'zh-CN';
+  }
+  if (Object.hasOwn(messages, base)) return base;
+}
+
+function detectLanguage(preferences, language) {
+  const primary = preferences?.[0] || language;
+  return matchLanguage(primary) || 'en';
+}
+
+if (typeof module !== 'undefined') module.exports = { messages, matchLanguage, detectLanguage };
+</script>
+<script>
+'use strict';
+
+(function (root) {
+  const VOICES = ['kick', 'snare', 'hihat'];
+  const VOICE_INDEX = { kick: 0, snare: 1, hihat: 2 };
+  const WINDOWS = { perfect: 25, good: 60, miss: 130 };
+  const MAX_EVENTS = 32;
+  const MIN_BPM = 60;
+  const MAX_BPM = 160;
+  const BASE64_URL = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_';
+
+  function clamp(val, min, max) {
+    return Math.max(min, Math.min(max, val));
+  }
+
+  function beatDurationMs(bpm) {
+    return 60000 / bpm;
+  }
+
+  function barDurationMs(bpm) {
+    return (60000 / bpm) * 4;
+  }
+
+  function totalDurationMs(groove) {
+    return barDurationMs(groove.bpm) * (groove.bars || 1);
+  }
+
+  function stepsToEvents(bpm, subdivision, pattern) {
+    const barMs = barDurationMs(bpm);
+    const stepMs = barMs / subdivision;
+    const events = [];
+    for (const [step, voice] of pattern) {
+      if (!Object.hasOwn(VOICE_INDEX, voice)) continue;
+      events.push({
+        voice,
+        step,
+        timeMs: Math.round(step * stepMs)
+      });
+    }
+    return sortEvents(events);
+  }
+
+  function sortEvents(events) {
+    return events.slice().sort((a, b) => {
+      if (a.timeMs !== b.timeMs) return a.timeMs - b.timeMs;
+      return VOICE_INDEX[a.voice] - VOICE_INDEX[b.voice];
+    });
+  }
+
+  function makeLevel(id, nameKey, bpm, bars, subdivision, pattern) {
+    return {
+      id,
+      nameKey,
+      bpm,
+      bars,
+      subdivision,
+      events: stepsToEvents(bpm, subdivision, pattern)
+    };
+  }
+
+  // 10 handcrafted grooves progressing from simple four-on-the-floor to syncopated funk, triplets and 2-bar breaks.
+  const LEVELS = [
+    makeLevel('l1', 'lvl1', 90, 1, 16, [
+      [0, 'kick'], [0, 'hihat'],
+      [4, 'snare'],
+      [8, 'kick'], [8, 'hihat'],
+      [12, 'snare']
+    ]),
+    makeLevel('l2', 'lvl2', 96, 1, 16, [
+      [0, 'kick'], [2, 'hihat'],
+      [4, 'snare'], [6, 'hihat'],
+      [8, 'kick'], [10, 'hihat'],
+      [12, 'snare'], [14, 'hihat']
+    ]),
+    makeLevel('l3', 'lvl3', 96, 1, 16, [
+      [0, 'kick'], [0, 'hihat'],
+      [2, 'hihat'],
+      [4, 'snare'],
+      [7, 'kick'],
+      [8, 'kick'], [8, 'hihat'],
+      [12, 'snare'], [14, 'hihat']
+    ]),
+    makeLevel('l4', 'lvl4', 100, 1, 16, [
+      [0, 'kick'], [2, 'hihat'],
+      [4, 'snare'], [6, 'kick'],
+      [8, 'hihat'], [10, 'kick'],
+      [12, 'snare'], [14, 'hihat']
+    ]),
+    makeLevel('l5', 'lvl5', 104, 1, 16, [
+      [0, 'kick'], [2, 'hihat'],
+      [3, 'kick'],
+      [4, 'snare'], [6, 'hihat'],
+      [8, 'kick'], [10, 'hihat'],
+      [11, 'kick'],
+      [12, 'snare'], [14, 'hihat'], [15, 'snare']
+    ]),
+    makeLevel('l6', 'lvl6', 98, 1, 16, [
+      [0, 'kick'], [0, 'hihat'],
+      [2, 'hihat'],
+      [4, 'snare'],
+      [6, 'kick'], [8, 'hihat'],
+      [9, 'snare'],
+      [10, 'kick'],
+      [12, 'snare'], [12, 'hihat'],
+      [14, 'hihat']
+    ]),
+    // Triplet shuffle (12 steps per bar: 4 beats x 3 subdivisions)
+    makeLevel('l7', 'lvl7', 92, 1, 12, [
+      [0, 'kick'], [0, 'hihat'],
+      [2, 'hihat'],
+      [3, 'snare'], [5, 'hihat'],
+      [6, 'kick'], [6, 'hihat'],
+      [8, 'hihat'],
+      [9, 'snare'], [11, 'hihat']
+    ]),
+    makeLevel('l8', 'lvl8', 88, 1, 12, [
+      [0, 'kick'], [2, 'hihat'],
+      [3, 'snare'], [5, 'kick'],
+      [6, 'hihat'], [8, 'kick'],
+      [9, 'snare'], [10, 'hihat'],
+      [11, 'snare']
+    ]),
+    // 2-bar syncopated breakbeat (32 16th steps)
+    makeLevel('l9', 'lvl9', 98, 2, 16, [
+      [0, 'kick'], [0, 'hihat'],
+      [4, 'snare'], [6, 'kick'],
+      [8, 'hihat'], [10, 'kick'],
+      [12, 'snare'], [14, 'hihat'],
+      [16, 'kick'], [18, 'hihat'],
+      [20, 'snare'], [22, 'hihat'],
+      [24, 'kick'], [25, 'kick'],
+      [28, 'snare'], [30, 'kick'], [31, 'snare']
+    ]),
+    // 2-bar triplet & ghost finale (24 triplet steps)
+    makeLevel('l10', 'lvl10', 96, 2, 12, [
+      [0, 'kick'], [0, 'hihat'],
+      [2, 'hihat'], [3, 'snare'],
+      [5, 'kick'], [6, 'kick'],
+      [8, 'hihat'], [9, 'snare'], [11, 'hihat'],
+      [12, 'kick'], [14, 'hihat'],
+      [15, 'snare'], [17, 'kick'],
+      [18, 'hihat'], [20, 'kick'],
+      [21, 'snare'], [22, 'hihat'], [23, 'snare']
+    ])
+  ];
+
+  function mulberry32(seed) {
+    let a = seed >>> 0;
+    return function () {
+      a |= 0;
+      a = (a + 0x6d2b79f5) | 0;
+      let t = Math.imul(a ^ (a >>> 15), 1 | a);
+      t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
+  }
+
+  function hashString(str) {
+    let h = 2166136261 >>> 0;
+    for (let i = 0; i < str.length; i++) {
+      h ^= str.charCodeAt(i);
+      h = Math.imul(h, 16777619) >>> 0;
+    }
+    return h >>> 0;
+  }
+
+  function todayDateKey(date) {
+    const d = date instanceof Date ? date : new Date();
+    const y = d.getFullYear();
+    const m = String(d.getMonth() + 1).padStart(2, '0');
+    const day = String(d.getDate()).padStart(2, '0');
+    return y + '-' + m + '-' + day;
+  }
+
+  function getDailyGroove(dateKey) {
+    const key = /^\d{4}-\d{2}-\d{2}$/.test(String(dateKey || '')) ? String(dateKey) : todayDateKey();
+    const rng = mulberry32(hashString('beat-echo-daily:' + key));
+    const isTriplet = rng() < 0.35;
+    const subdivision = isTriplet ? 12 : 16;
+    const bpm = isTriplet ? 86 + Math.floor(rng() * 19) : 92 + Math.floor(rng() * 21);
+    const pattern = [];
+    const used = new Map();
+
+    function add(step, voice) {
+      if (step < 0 || step >= subdivision) return;
+      const list = used.get(step) || [];
+      if (list.includes(voice) || list.length >= 2) return;
+      list.push(voice);
+      used.set(step, list);
+      pattern.push([step, voice]);
+    }
+
+    // Anchor downbeat and backbeat so every daily groove feels musical.
+    add(0, 'kick');
+    const beat2 = subdivision / 4;
+    const beat3 = subdivision / 2;
+    const beat4 = (subdivision * 3) / 4;
+    add(beat2, 'snare');
+    add(beat4, 'snare');
+
+    if (rng() < 0.72) add(beat3, 'kick');
+    if (rng() < 0.65) add(0, 'hihat');
+
+    // Syncopated kicks
+    const kickPool = isTriplet ? [5, 8, 10, 11] : [3, 6, 7, 10, 11, 14];
+    const kickCount = 1 + (rng() < 0.65 ? 1 : 0);
+    for (let i = 0; i < kickCount; i++) {
+      const idx = Math.floor(rng() * kickPool.length);
+      add(kickPool.splice(idx, 1)[0], 'kick');
+    }
+
+    // Crisp hi-hat pulse / skips
+    const hatPool = isTriplet ? [2, 5, 6, 8, 11] : [2, 4, 6, 8, 10, 12, 14];
+    const hatCount = 2 + Math.floor(rng() * 3);
+    for (let i = 0; i < hatCount && hatPool.length; i++) {
+      const idx = Math.floor(rng() * hatPool.length);
+      add(hatPool.splice(idx, 1)[0], 'hihat');
+    }
+
+    // Occasional ghost snare turnaround
+    if (rng() < 0.55) {
+      const ghostPool = isTriplet ? [7, 11] : [7, 9, 13, 15];
+      add(ghostPool[Math.floor(rng() * ghostPool.length)], 'snare');
+    }
+
+    return {
+      id: 'daily-' + key,
+      dateKey: key,
+      nameKey: 'dailyTitle',
+      bpm,
+      bars: 1,
+      subdivision,
+      events: stepsToEvents(bpm, subdivision, pattern)
+    };
+  }
+
+  function bytesToBase64Url(bytes) {
+    let out = '';
+    for (let i = 0; i < bytes.length; i += 3) {
+      const b0 = bytes[i];
+      const has1 = i + 1 < bytes.length;
+      const has2 = i + 2 < bytes.length;
+      const b1 = has1 ? bytes[i + 1] : 0;
+      const b2 = has2 ? bytes[i + 2] : 0;
+      out += BASE64_URL[b0 >> 2];
+      out += BASE64_URL[((b0 & 3) << 4) | (b1 >> 4)];
+      if (has1) out += BASE64_URL[((b1 & 15) << 2) | (b2 >> 6)];
+      if (has2) out += BASE64_URL[b2 & 63];
+    }
+    return out;
+  }
+
+  function base64UrlToBytes(str) {
+    if (typeof str !== 'string' || str.length === 0 || str.length > 200) return null;
+    if (!/^[A-Za-z0-9\-_]+$/.test(str)) return null;
+    if (str.length % 4 === 1) return null;
+    const out = [];
+    for (let i = 0; i < str.length; i += 4) {
+      const c0 = BASE64_URL.indexOf(str[i]);
+      const c1 = BASE64_URL.indexOf(str[i + 1]);
+      const c2 = i + 2 < str.length ? BASE64_URL.indexOf(str[i + 2]) : -1;
+      const c3 = i + 3 < str.length ? BASE64_URL.indexOf(str[i + 3]) : -1;
+      if (c0 < 0 || c1 < 0) return null;
+      out.push((c0 << 2) | (c1 >> 4));
+      if (c2 >= 0) out.push(((c1 & 15) << 4) | (c2 >> 2));
+      if (c3 >= 0) out.push(((c2 & 3) << 6) | c3);
+    }
+    return Uint8Array.from(out);
+  }
+
+  // Binary format v1: [flags, bpm, count] + count * uint16((deltaMs << 4) | (voiceIdx << 2))
+  // flags: bits 0-3 = version (1), bit 4 = bars===2, bit 5 = subdivision===12
+  function encodeGroove(groove) {
+    if (!groove || !Array.isArray(groove.events)) return null;
+    const bpm = Math.round(clamp(Number(groove.bpm) || 96, MIN_BPM, MAX_BPM));
+    const bars = groove.bars === 2 ? 2 : 1;
+    const subdivision = groove.subdivision === 12 ? 12 : 16;
+    const maxMs = Math.round(barDurationMs(bpm) * bars);
+
+    const cleaned = sortEvents(
+      groove.events
+        .filter(ev => ev && Object.hasOwn(VOICE_INDEX, ev.voice) && Number.isFinite(ev.timeMs))
+        .map(ev => ({
+          voice: ev.voice,
+          timeMs: clamp(Math.round(ev.timeMs), 0, Math.max(0, maxMs - 1))
+        }))
+    ).slice(0, MAX_EVENTS);
+
+    if (cleaned.length === 0) return null;
+    const bytes = new Uint8Array(3 + cleaned.length * 2);
+    bytes[0] = 1 | (bars === 2 ? 0x10 : 0) | (subdivision === 12 ? 0x20 : 0);
+    bytes[1] = bpm;
+    bytes[2] = cleaned.length;
+
+    let prevMs = 0;
+    for (let i = 0; i < cleaned.length; i++) {
+      const ev = cleaned[i];
+      const delta = ev.timeMs - prevMs;
+      if (delta < 0 || delta > 4095) return null;
+      prevMs = ev.timeMs;
+      const word = (delta << 4) | (VOICE_INDEX[ev.voice] << 2);
+      bytes[3 + i * 2] = (word >> 8) & 0xff;
+      bytes[4 + i * 2] = word & 0xff;
+    }
+    return bytesToBase64Url(bytes);
+  }
+
+  function decodeGroove(token) {
+    const bytes = base64UrlToBytes(token);
+    if (!bytes || bytes.length < 5) return null;
+    const flags = bytes[0];
+    if ((flags & 0x0f) !== 1) return null;
+    if ((flags & 0xc0) !== 0) return null;
+    const bars = (flags & 0x10) ? 2 : 1;
+    const subdivision = (flags & 0x20) ? 12 : 16;
+    const bpm = bytes[1];
+    const count = bytes[2];
+    if (bpm < MIN_BPM || bpm > MAX_BPM) return null;
+    if (count < 1 || count > MAX_EVENTS) return null;
+    if (bytes.length !== 3 + count * 2) return null;
+
+    const maxMs = Math.round(barDurationMs(bpm) * bars);
+    const events = [];
+    let currentMs = 0;
+    for (let i = 0; i < count; i++) {
+      const word = (bytes[3 + i * 2] << 8) | bytes[4 + i * 2];
+      const reserved = word & 0x03;
+      if (reserved !== 0) return null;
+      const voiceIdx = (word >> 2) & 0x03;
+      if (voiceIdx > 2) return null;
+      const delta = word >> 4;
+      currentMs += delta;
+      if (currentMs >= maxMs + 4) return null;
+      events.push({
+        voice: VOICES[voiceIdx],
+        timeMs: clamp(currentMs, 0, Math.max(0, maxMs - 1))
+      });
+    }
+
+    return {
+      id: 'shared',
+      nameKey: 'sharedTitle',
+      bpm,
+      bars,
+      subdivision,
+      events
+    };
+  }
+
+  function parseHashGroove(hash) {
+    if (typeof hash !== 'string' || !hash) return null;
+    const raw = hash.startsWith('#') ? hash.slice(1) : hash;
+    const params = new URLSearchParams(raw);
+    const token = params.get('r');
+    if (!token) return null;
+    return decodeGroove(token);
+  }
+
+  function normalizeRecordedHits(rawHits, bpm) {
+    const safeBpm = Math.round(clamp(Number(bpm) || 96, MIN_BPM, MAX_BPM));
+    const maxMs = Math.round(barDurationMs(safeBpm));
+    const sorted = sortEvents(
+      (Array.isArray(rawHits) ? rawHits : [])
+        .filter(h => h && Object.hasOwn(VOICE_INDEX, h.voice) && Number.isFinite(h.timeMs))
+        .map(h => ({
+          voice: h.voice,
+          timeMs: clamp(Math.round(h.timeMs), 0, maxMs - 1)
+        }))
+    );
+
+    // Filter accidental contact double-bounce (< 35ms on same voice)
+    const deduped = [];
+    const lastByVoice = { kick: -1000, snare: -1000, hihat: -1000 };
+    for (const ev of sorted) {
+      if (ev.timeMs - lastByVoice[ev.voice] < 35) continue;
+      lastByVoice[ev.voice] = ev.timeMs;
+      deduped.push(ev);
+      if (deduped.length >= MAX_EVENTS) break;
+    }
+
+    return {
+      id: 'custom',
+      nameKey: 'customTitle',
+      bpm: safeBpm,
+      bars: 1,
+      subdivision: 16,
+      events: deduped
+    };
+  }
+
+  function scaleGrooveBpm(groove, newBpm) {
+    if (!groove || !Array.isArray(groove.events)) return null;
+    const oldBpm = Math.round(clamp(Number(groove.bpm) || 96, MIN_BPM, MAX_BPM));
+    const safeNewBpm = Math.round(clamp(Number(newBpm) || oldBpm, MIN_BPM, MAX_BPM));
+    const bars = groove.bars === 2 ? 2 : 1;
+    const ratio = oldBpm / safeNewBpm;
+    const maxMs = Math.round(barDurationMs(safeNewBpm) * bars);
+    const events = sortEvents(
+      groove.events
+        .filter(ev => ev && Object.hasOwn(VOICE_INDEX, ev.voice) && Number.isFinite(ev.timeMs))
+        .map(ev => ({
+          voice: ev.voice,
+          timeMs: clamp(Math.round(ev.timeMs * ratio), 0, Math.max(0, maxMs - 1))
+        }))
+    ).slice(0, MAX_EVENTS);
+    return {
+      id: groove.id || 'custom',
+      nameKey: groove.nameKey || 'customTitle',
+      bpm: safeNewBpm,
+      bars,
+      subdivision: groove.subdivision === 12 ? 12 : 16,
+      events
+    };
+  }
+
+  function createJudgeSession(groove) {
+    const targetEvents = sortEvents(groove.events || []).map((ev, index) => ({
+      index,
+      voice: ev.voice,
+      timeMs: ev.timeMs
+    }));
+    return {
+      groove,
+      durationMs: totalDurationMs(groove),
+      targetEvents,
+      matched: targetEvents.map(() => false),
+      hits: [],
+      missed: [],
+      stats: null
+    };
+  }
+
+  function judgeHit(session, voice, timeMs) {
+    if (!Object.hasOwn(VOICE_INDEX, voice) || !Number.isFinite(timeMs)) return null;
+    const roundedMs = Math.round(timeMs);
+    let bestIdx = -1;
+    let bestAbs = Infinity;
+
+    for (let i = 0; i < session.targetEvents.length; i++) {
+      if (session.matched[i]) continue;
+      const target = session.targetEvents[i];
+      if (target.voice !== voice) continue;
+      const absDiff = Math.abs(roundedMs - target.timeMs);
+      if (absDiff <= WINDOWS.miss && absDiff < bestAbs) {
+        bestAbs = absDiff;
+        bestIdx = i;
+      }
+    }
+
+    let record;
+    if (bestIdx !== -1) {
+      session.matched[bestIdx] = true;
+      const target = session.targetEvents[bestIdx];
+      const deltaMs = roundedMs - target.timeMs;
+      const abs = Math.abs(deltaMs);
+      const grade = abs <= WINDOWS.perfect ? 'perfect' : abs <= WINDOWS.good ? 'good' : 'miss';
+      record = {
+        voice,
+        timeMs: roundedMs,
+        targetIndex: bestIdx,
+        targetTimeMs: target.timeMs,
+        deltaMs,
+        grade
+      };
+    } else {
+      record = {
+        voice,
+        timeMs: roundedMs,
+        targetIndex: -1,
+        targetTimeMs: null,
+        deltaMs: null,
+        grade: 'extra'
+      };
+    }
+    session.hits.push(record);
+    return record;
+  }
+
+  function finalizeSession(session) {
+    const missed = [];
+    for (let i = 0; i < session.targetEvents.length; i++) {
+      if (!session.matched[i]) {
+        const target = session.targetEvents[i];
+        missed.push({
+          voice: target.voice,
+          targetIndex: i,
+          targetTimeMs: target.timeMs,
+          deltaMs: null,
+          grade: 'miss'
+        });
+      }
+    }
+    session.missed = missed;
+
+    const totalTargets = session.targetEvents.length;
+    let perfect = 0;
+    let good = 0;
+    let lateMiss = 0;
+    let extra = 0;
+    let deltaSum = 0;
+    let absSum = 0;
+    let matchedCount = 0;
+
+    // Combo in chronological order of hits and missed targets
+    const timeline = [];
+    for (const h of session.hits) {
+      if (h.grade === 'perfect') perfect++;
+      else if (h.grade === 'good') good++;
+      else if (h.grade === 'miss') lateMiss++;
+      else if (h.grade === 'extra') extra++;
+
+      if (h.deltaMs !== null) {
+        deltaSum += h.deltaMs;
+        absSum += Math.abs(h.deltaMs);
+        matchedCount++;
+      }
+      timeline.push({ t: h.targetTimeMs ?? h.timeMs, ok: h.grade === 'perfect' || h.grade === 'good' });
+    }
+    for (const m of missed) {
+      timeline.push({ t: m.targetTimeMs, ok: false });
+    }
+    timeline.sort((a, b) => a.t - b.t);
+
+    let combo = 0;
+    let maxCombo = 0;
+    for (const item of timeline) {
+      if (item.ok) {
+        combo++;
+        if (combo > maxCombo) maxCombo = combo;
+      } else {
+        combo = 0;
+      }
+    }
+
+    const denom = Math.max(1, totalTargets + extra);
+    const accuracy = Math.round(clamp(((perfect * 100 + good * 60) / denom), 0, 100));
+    const score = Math.max(0, perfect * 100 + good * 60 + maxCombo * 15 - extra * 25);
+    const meanDeltaMs = matchedCount > 0 ? Math.round(deltaSum / matchedCount) : null;
+    const meanAbsMs = matchedCount > 0 ? Math.round(absSum / matchedCount) : null;
+    const rank = accuracy >= 92 ? 'S' : accuracy >= 80 ? 'A' : accuracy >= 65 ? 'B' : accuracy >= 45 ? 'C' : 'D';
+
+    session.stats = {
+      totalTargets,
+      perfect,
+      good,
+      miss: lateMiss + missed.length,
+      missedCount: missed.length,
+      extra,
+      maxCombo,
+      accuracy,
+      score,
+      meanDeltaMs,
+      meanAbsMs,
+      rank
+    };
+    return session.stats;
+  }
+
+  function sanitizeProgress(raw) {
+    const empty = { best: {}, unlocked: 1, daily: {} };
+    if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return empty;
+    const best = {};
+    if (raw.best && typeof raw.best === 'object' && !Array.isArray(raw.best)) {
+      for (const lv of LEVELS) {
+        const entry = raw.best[lv.id];
+        if (!entry || typeof entry !== 'object') continue;
+        const acc = Number(entry.acc);
+        const score = Number(entry.score);
+        if (!Number.isFinite(acc) || !Number.isFinite(score)) continue;
+        best[lv.id] = {
+          acc: clamp(Math.round(acc), 0, 100),
+          score: Math.max(0, Math.round(score)),
+          rank: typeof entry.rank === 'string' && /^[SABCD]$/.test(entry.rank) ? entry.rank : 'D',
+          meanAbs: Number.isFinite(entry.meanAbs) ? Math.round(entry.meanAbs) : null
+        };
+      }
+    }
+    const daily = {};
+    if (raw.daily && typeof raw.daily === 'object' && !Array.isArray(raw.daily)) {
+      for (const [k, entry] of Object.entries(raw.daily)) {
+        if (!/^\d{4}-\d{2}-\d{2}$/.test(k) || !entry || typeof entry !== 'object') continue;
+        const acc = Number(entry.acc);
+        const score = Number(entry.score);
+        if (!Number.isFinite(acc) || !Number.isFinite(score)) continue;
+        daily[k] = {
+          acc: clamp(Math.round(acc), 0, 100),
+          score: Math.max(0, Math.round(score)),
+          rank: typeof entry.rank === 'string' && /^[SABCD]$/.test(entry.rank) ? entry.rank : 'D'
+        };
+      }
+    }
+    const rawUnlocked = Number(raw.unlocked);
+    const unlocked = Number.isFinite(rawUnlocked) ? clamp(Math.floor(rawUnlocked), 1, LEVELS.length) : 1;
+    return { best, unlocked, daily };
+  }
+
+  const api = {
+    VOICES,
+    VOICE_INDEX,
+    WINDOWS,
+    MAX_EVENTS,
+    MIN_BPM,
+    MAX_BPM,
+    LEVELS,
+    clamp,
+    beatDurationMs,
+    barDurationMs,
+    totalDurationMs,
+    sortEvents,
+    todayDateKey,
+    getDailyGroove,
+    encodeGroove,
+    decodeGroove,
+    parseHashGroove,
+    normalizeRecordedHits,
+    scaleGrooveBpm,
+    createJudgeSession,
+    judgeHit,
+    finalizeSession,
+    sanitizeProgress
+  };
+
+  if (typeof module !== 'undefined' && module.exports) {
+    module.exports = api;
+  } else {
+    root.BeatEchoEngine = api;
+  }
+})(typeof globalThis !== 'undefined' ? globalThis : this);
+</script>
+<script>
+'use strict';
+
+(function (root) {
+  function createAudioEngine() {
+    let ctx = null;
+    let master = null;
+    let compressor = null;
+    let scheduleBus = null;
+    let noiseBuffer = null;
+    let muted = false;
+
+    function createScheduleBus(c) {
+      const bus = c.createGain();
+      bus.gain.setValueAtTime(1, c.currentTime);
+      bus.connect(compressor);
+      return bus;
+    }
+
+    function ensureContext() {
+      if (ctx) return ctx;
+      const AudioCtor = root.AudioContext || root.webkitAudioContext;
+      if (!AudioCtor) return null;
+      ctx = new AudioCtor({ latencyHint: 'interactive' });
+      compressor = ctx.createDynamicsCompressor();
+      compressor.threshold.setValueAtTime(-10, ctx.currentTime);
+      compressor.knee.setValueAtTime(16, ctx.currentTime);
+      compressor.ratio.setValueAtTime(6, ctx.currentTime);
+      compressor.attack.setValueAtTime(0.003, ctx.currentTime);
+      compressor.release.setValueAtTime(0.12, ctx.currentTime);
+
+      master = ctx.createGain();
+      master.gain.setValueAtTime(muted ? 0 : 0.88, ctx.currentTime);
+      compressor.connect(master);
+      master.connect(ctx.destination);
+
+      scheduleBus = createScheduleBus(ctx);
+
+      // Pre-generate deterministic noise buffer (0.3s) for snappy snare and hi-hat.
+      const sampleCount = Math.floor(ctx.sampleRate * 0.3);
+      noiseBuffer = ctx.createBuffer(1, sampleCount, ctx.sampleRate);
+      const data = noiseBuffer.getChannelData(0);
+      let seed = 0x517cc1b7;
+      for (let i = 0; i < sampleCount; i++) {
+        seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
+        data[i] = (seed / 0xffffffff) * 2 - 1;
+      }
+      return ctx;
+    }
+
+    function stopAll() {
+      if (!ctx || !compressor) return;
+      if (scheduleBus) {
+        try {
+          scheduleBus.gain.cancelScheduledValues(ctx.currentTime);
+          scheduleBus.gain.setValueAtTime(0, ctx.currentTime);
+          scheduleBus.disconnect();
+        } catch {}
+      }
+      scheduleBus = createScheduleBus(ctx);
+    }
+
+    function unlock() {
+      const c = ensureContext();
+      if (!c) return Promise.resolve(null);
+      if (c.state === 'suspended' && typeof c.resume === 'function') {
+        return Promise.race([
+          c.resume().then(() => c).catch(() => c),
+          new Promise(resolve => setTimeout(() => resolve(c), 120))
+        ]);
+      }
+      return Promise.resolve(c);
+    }
+
+    function setMuted(flag) {
+      muted = Boolean(flag);
+      if (master && ctx) {
+        master.gain.setTargetAtTime(muted ? 0 : 0.88, ctx.currentTime, 0.01);
+      }
+    }
+
+    function isMuted() {
+      return muted;
+    }
+
+    function getAudioTimeSec() {
+      if (ctx && ctx.state === 'running') return ctx.currentTime;
+      return null;
+    }
+
+    function getOutputNode(scheduled) {
+      if (scheduled && scheduleBus) return scheduleBus;
+      return compressor;
+    }
+
+    function triggerKick(atTime) {
+      const c = ensureContext();
+      const dest = getOutputNode(Number.isFinite(atTime));
+      if (!c || !dest || muted) return;
+      const t = Number.isFinite(atTime) ? Math.max(c.currentTime, atTime) : c.currentTime;
+
+      // Deep punchy sine body
+      const osc = c.createOscillator();
+      const gain = c.createGain();
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(160, t);
+      osc.frequency.exponentialRampToValueAtTime(52, t + 0.065);
+      osc.frequency.exponentialRampToValueAtTime(38, t + 0.24);
+
+      gain.gain.setValueAtTime(0.001, t);
+      gain.gain.linearRampToValueAtTime(1.05, t + 0.004);
+      gain.gain.exponentialRampToValueAtTime(0.001, t + 0.34);
+
+      osc.connect(gain);
+      gain.connect(dest);
+      osc.start(t);
+      osc.stop(t + 0.36);
+
+      // Subtle beater click transient
+      const click = c.createOscillator();
+      const clickGain = c.createGain();
+      click.type = 'triangle';
+      click.frequency.setValueAtTime(880, t);
+      click.frequency.exponentialRampToValueAtTime(140, t + 0.016);
+      clickGain.gain.setValueAtTime(0.32, t);
+      clickGain.gain.exponentialRampToValueAtTime(0.001, t + 0.018);
+      click.connect(clickGain);
+      clickGain.connect(dest);
+      click.start(t);
+      click.stop(t + 0.022);
+    }
+
+    function triggerSnare(atTime) {
+      const c = ensureContext();
+      const dest = getOutputNode(Number.isFinite(atTime));
+      if (!c || !dest || !noiseBuffer || muted) return;
+      const t = Number.isFinite(atTime) ? Math.max(c.currentTime, atTime) : c.currentTime;
+
+      // Snappy filtered noise wire burst
+      const noise = c.createBufferSource();
+      noise.buffer = noiseBuffer;
+      const filter = c.createBiquadFilter();
+      filter.type = 'bandpass';
+      filter.frequency.setValueAtTime(1950, t);
+      filter.Q.setValueAtTime(0.85, t);
+      const hp = c.createBiquadFilter();
+      hp.type = 'highpass';
+      hp.frequency.setValueAtTime(750, t);
+
+      const nGain = c.createGain();
+      nGain.gain.setValueAtTime(0.85, t);
+      nGain.gain.exponentialRampToValueAtTime(0.001, t + 0.165);
+
+      noise.connect(filter);
+      filter.connect(hp);
+      hp.connect(nGain);
+      nGain.connect(dest);
+      noise.start(t);
+      noise.stop(t + 0.18);
+
+      // Punchy shell tone
+      const body = c.createOscillator();
+      const bGain = c.createGain();
+      body.type = 'triangle';
+      body.frequency.setValueAtTime(215, t);
+      body.frequency.exponentialRampToValueAtTime(112, t + 0.075);
+      bGain.gain.setValueAtTime(0.55, t);
+      bGain.gain.exponentialRampToValueAtTime(0.001, t + 0.095);
+      body.connect(bGain);
+      bGain.connect(dest);
+      body.start(t);
+      body.stop(t + 0.11);
+    }
+
+    function triggerHiHat(atTime) {
+      const c = ensureContext();
+      const dest = getOutputNode(Number.isFinite(atTime));
+      if (!c || !dest || !noiseBuffer || muted) return;
+      const t = Number.isFinite(atTime) ? Math.max(c.currentTime, atTime) : c.currentTime;
+
+      const noise = c.createBufferSource();
+      noise.buffer = noiseBuffer;
+      const hp = c.createBiquadFilter();
+      hp.type = 'highpass';
+      hp.frequency.setValueAtTime(7600, t);
+      const bp = c.createBiquadFilter();
+      bp.type = 'bandpass';
+      bp.frequency.setValueAtTime(10400, t);
+      bp.Q.setValueAtTime(1.1, t);
+
+      const gain = c.createGain();
+      gain.gain.setValueAtTime(0.56, t);
+      gain.gain.exponentialRampToValueAtTime(0.001, t + 0.062);
+
+      noise.connect(hp);
+      hp.connect(bp);
+      bp.connect(gain);
+      gain.connect(dest);
+      noise.start(t);
+      noise.stop(t + 0.075);
+    }
+
+    function triggerClick(atTime, accented) {
+      const c = ensureContext();
+      const dest = getOutputNode(true);
+      if (!c || !dest || muted) return;
+      const t = Number.isFinite(atTime) ? Math.max(c.currentTime, atTime) : c.currentTime;
+      const osc = c.createOscillator();
+      const gain = c.createGain();
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(accented ? 1240 : 860, t);
+      gain.gain.setValueAtTime(accented ? 0.14 : 0.085, t);
+      gain.gain.exponentialRampToValueAtTime(0.001, t + 0.028);
+      osc.connect(gain);
+      gain.connect(dest);
+      osc.start(t);
+      osc.stop(t + 0.032);
+    }
+
+    function playVoice(voice, atTime) {
+      if (voice === 'kick') triggerKick(atTime);
+      else if (voice === 'snare') triggerSnare(atTime);
+      else if (voice === 'hihat') triggerHiHat(atTime);
+    }
+
+    return {
+      unlock,
+      stopAll,
+      setMuted,
+      isMuted,
+      getAudioTimeSec,
+      playVoice,
+      triggerClick
+    };
+  }
+
+  root.BeatEchoAudio = { createAudioEngine };
+})(typeof globalThis !== 'undefined' ? globalThis : this);
+</script>
+<script>
+'use strict';
+
+const el = id => document.getElementById(id);
+const Engine = window.BeatEchoEngine;
+const audio = window.BeatEchoAudio.createAudioEngine();
+
+const LANG_KEY = 'beat-echo.language';
+const MUTE_KEY = 'beat-echo.muted';
+const METRO_KEY = 'beat-echo.metro';
+const PROG_KEY = 'beat-echo.progress';
+
+// Exported global state flag read by site.js canApplyUpdate() (0 = safe to reload, 1 = busy)
+let count = 0;
+
+function readStore(key) {
+  try { return localStorage.getItem('archive:beat-echo:v002:' + key); } catch { return null; }
+}
+function writeStore(key, val) {
+  try { localStorage.setItem('archive:beat-echo:v002:' + key, val); } catch {}
+}
+function removeStore(key) {
+  try { localStorage.removeItem('archive:beat-echo:v002:' + key); } catch {}
+}
+
+// Language setup
+const language = el('language');
+const dialog = document.querySelector('dialog');
+let choice = matchLanguage(new URLSearchParams(location.search).get('lang'));
+if (!choice) choice = matchLanguage(readStore(LANG_KEY));
+
+language.add(new Option('', 'auto'));
+for (const [code, text] of Object.entries(messages)) language.add(new Option(text.name, code));
+
+function currentLang() {
+  return choice || detectLanguage(navigator.languages, navigator.language);
+}
+function tr(key) {
+  const t = messages[currentLang()] || messages.en;
+  return t[key] || messages.en[key] || key;
+}
+
+// Persistent preferences and records
+let muted = readStore(MUTE_KEY) === '1';
+audio.setMuted(muted);
+
+let metroEnabled = readStore(METRO_KEY) !== '0';
+
+let progress = Engine.sanitizeProgress(null);
+try {
+  const raw = readStore(PROG_KEY);
+  if (raw) progress = Engine.sanitizeProgress(JSON.parse(raw));
+} catch {}
+
+function saveProgress() {
+  try { writeStore(PROG_KEY, JSON.stringify(progress)); } catch {}
+}
+
+// Game State
+let mode = 'campaign'; // 'campaign' | 'daily' | 'record' | 'shared'
+let phase = 'idle';    // 'idle' | 'listen' | 'countin' | 'echo' | 'done' | 'replay' | 'recwait' | 'rec' | 'recReady' | 'preview'
+let levelIndex = 0;
+let recordBpm = 96;
+let customGroove = null;
+let sharedGroove = null;
+let rawRecordHits = [];
+let session = null;
+
+// Scheduling & animation state
+let runToken = 0;
+let timers = [];
+let rafId = 0;
+let audioEpochSec = null;
+let perfEpochMs = 0;
+let toastTimer = 0;
+let resetConfirmTimer = 0;
+let resetConfirming = false;
+let lastHitInfo = null; // { grade, deltaMs }
+let currentCombo = 0;
+let activeHits = [];    // rendered dots on timeline
+
+const SVG_NS = 'http://www.w3.org/2000/svg';
+const TL_LEFT = 42;
+const TL_RIGHT = 626;
+const TL_WIDTH = TL_RIGHT - TL_LEFT;
+const LANE_Y = { hihat: 46, snare: 86, kick: 126 };
+const VOICE_COLOR = { kick: '#b84a32', snare: '#245b6e', hihat: '#8a6d1f' };
+const GRADE_COLOR = { perfect: '#236b47', good: '#a06b11', miss: '#b03a2e', extra: '#b03a2e' };
+
+function svgNode(tag, attrs) {
+  const node = document.createElementNS(SVG_NS, tag);
+  for (const [k, v] of Object.entries(attrs)) node.setAttribute(k, String(v));
+  return node;
+}
+
+function showToast(text) {
+  const node = el('toast');
+  node.textContent = text;
+  node.hidden = false;
+  if (typeof node.showPopover === 'function') {
+    try { node.showPopover(); } catch {}
+  }
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => {
+    if (typeof node.hidePopover === 'function') {
+      try { node.hidePopover(); } catch {}
+    }
+    node.hidden = true;
+  }, 1900);
+}
+
+function getActiveGroove() {
+  if (mode === 'shared' && sharedGroove) return sharedGroove;
+  if (mode === 'daily') return Engine.getDailyGroove(Engine.todayDateKey());
+  if (mode === 'record') {
+    if (customGroove && customGroove.bpm === recordBpm) return customGroove;
+    return { id: 'custom', nameKey: 'customTitle', bpm: recordBpm, bars: 1, subdivision: 16, events: [] };
+  }
+  return Engine.LEVELS[levelIndex] || Engine.LEVELS[0];
+}
+
+function setPhase(next) {
+  phase = next;
+  count = (phase === 'idle' || phase === 'done' || phase === 'recReady') ? 0 : 1;
+  updatePhaseUI();
+}
+
+function cancelScheduled() {
+  runToken++;
+  for (const id of timers) clearTimeout(id);
+  timers = [];
+  if (rafId) {
+    cancelAnimationFrame(rafId);
+    rafId = 0;
+  }
+  audio.stopAll();
+  audioEpochSec = null;
+  perfEpochMs = 0;
+  const head = el('tlPlayhead');
+  if (head) head.setAttribute('opacity', '0');
+}
+
+function scheduleTimeout(fn, delayMs, token) {
+  const id = setTimeout(() => {
+    if (token !== runToken) return;
+    fn();
+  }, Math.max(0, Math.round(delayMs)));
+  timers.push(id);
+}
+
+function startPlayhead(durationMs, token, epochAudioSec, epochPerfMs) {
+  const head = el('tlPlayhead');
+  const fallbackStart = Number.isFinite(epochPerfMs) ? epochPerfMs : performance.now();
+  function tick() {
+    if (token !== runToken) {
+      head.setAttribute('opacity', '0');
+      return;
+    }
+    const aNow = audio.getAudioTimeSec();
+    const elapsed = (Number.isFinite(epochAudioSec) && aNow !== null)
+      ? (aNow - epochAudioSec) * 1000
+      : (performance.now() - fallbackStart);
+    const ratio = Engine.clamp(elapsed / Math.max(1, durationMs), 0, 1);
+    const x = TL_LEFT + ratio * TL_WIDTH;
+    head.setAttribute('x1', x.toFixed(1));
+    head.setAttribute('x2', x.toFixed(1));
+    head.setAttribute('opacity', elapsed >= 0 ? '0.85' : '0');
+    if (elapsed < durationMs) {
+      rafId = requestAnimationFrame(tick);
+    } else {
+      head.setAttribute('opacity', '0');
+      rafId = 0;
+    }
+  }
+  rafId = requestAnimationFrame(tick);
+}
+
+function getElapsedFromEpochMs() {
+  const aNow = audio.getAudioTimeSec();
+  if (audioEpochSec !== null && aNow !== null) {
+    return (aNow - audioEpochSec) * 1000;
+  }
+  return performance.now() - perfEpochMs;
+}
+
+// Rendering Timeline SVG
+function renderTimeline() {
+  const groove = getActiveGroove();
+  const totalMs = Engine.totalDurationMs(groove);
+  const grid = el('tlGrid');
+  const targets = el('tlTargets');
+  const hitsGroup = el('tlHits');
+  grid.textContent = '';
+  targets.textContent = '';
+  hitsGroup.textContent = '';
+
+  const bars = groove.bars || 1;
+  const sub = groove.subdivision || 16;
+  const totalSteps = bars * sub;
+  const stepsPerBeat = sub / 4;
+
+  // Lane labels and subtle horizontal guide lines
+  const laneLabels = [
+    ['hihat', 'H'],
+    ['snare', 'S'],
+    ['kick', 'K']
+  ];
+  for (const [voice, label] of laneLabels) {
+    const y = LANE_Y[voice];
+    grid.appendChild(svgNode('line', {
+      x1: TL_LEFT, y1: y, x2: TL_RIGHT, y2: y,
+      stroke: '#ddd8cc', 'stroke-width': 1.5
+    }));
+    const txt = svgNode('text', {
+      x: 20, y: y + 4,
+      'text-anchor': 'middle',
+      fill: VOICE_COLOR[voice],
+      'font-size': 12,
+      'font-weight': 700,
+      'font-family': 'ui-monospace, Menlo, monospace'
+    });
+    txt.textContent = label;
+    grid.appendChild(txt);
+  }
+
+  // Beat and subdivision vertical grid lines
+  for (let s = 0; s <= totalSteps; s++) {
+    const x = TL_LEFT + (s / totalSteps) * TL_WIDTH;
+    const isBar = s % sub === 0;
+    const isBeat = s % stepsPerBeat === 0;
+    grid.appendChild(svgNode('line', {
+      x1: x.toFixed(1), y1: 22, x2: x.toFixed(1), y2: 146,
+      stroke: isBar ? '#9da39e' : isBeat ? '#c9c4b8' : '#e6e2d7',
+      'stroke-width': isBar ? 1.8 : isBeat ? 1.2 : 0.8
+    }));
+    if (isBeat && s < totalSteps) {
+      const beatNum = (Math.floor(s / stepsPerBeat) % 4) + 1;
+      const lbl = svgNode('text', {
+        x: (x + 3).toFixed(1), y: 15,
+        fill: beatNum === 1 ? '#1f2522' : '#737b75',
+        'font-size': 10,
+        'font-weight': beatNum === 1 ? 700 : 600,
+        'font-family': 'ui-monospace, Menlo, monospace'
+      });
+      lbl.textContent = isBar && bars > 1 ? String(Math.floor(s / sub) + 1) + '.' + beatNum : String(beatNum);
+      grid.appendChild(lbl);
+    }
+  }
+
+  // Target note markers
+  const showGhost = (phase === 'echo' || phase === 'done' || phase === 'replay');
+  const events = groove.events || [];
+  events.forEach((ev, idx) => {
+    const x = TL_LEFT + Engine.clamp(ev.timeMs / Math.max(1, totalMs), 0, 1) * TL_WIDTH;
+    const y = LANE_Y[ev.voice];
+    const fill = VOICE_COLOR[ev.voice];
+    const node = svgNode('circle', {
+      cx: x.toFixed(1), cy: y, r: showGhost ? 7.5 : 8.5,
+      fill: showGhost ? '#fbfaf5' : fill,
+      stroke: fill,
+      'stroke-width': showGhost ? 2 : 0,
+      opacity: showGhost ? 0.82 : 0.96,
+      'data-target': idx
+    });
+    targets.appendChild(node);
+  });
+
+  // Render recorded/judged hit dots & ms offset connectors
+  for (const h of activeHits) {
+    const hx = TL_LEFT + Engine.clamp(h.timeMs / Math.max(1, totalMs), 0, 1) * TL_WIDTH;
+    const y = LANE_Y[h.voice];
+    if (Number.isFinite(h.targetTimeMs)) {
+      const tx = TL_LEFT + Engine.clamp(h.targetTimeMs / Math.max(1, totalMs), 0, 1) * TL_WIDTH;
+      hitsGroup.appendChild(svgNode('line', {
+        x1: tx.toFixed(1), y1: y, x2: hx.toFixed(1), y2: y,
+        stroke: GRADE_COLOR[h.grade] || '#58615c',
+        'stroke-width': 2.5,
+        'stroke-linecap': 'round'
+      }));
+    }
+    const dotColor = h.grade ? (GRADE_COLOR[h.grade] || VOICE_COLOR[h.voice]) : VOICE_COLOR[h.voice];
+    hitsGroup.appendChild(svgNode('circle', {
+      cx: hx.toFixed(1), cy: y, r: h.grade ? 5.2 : 7,
+      fill: dotColor,
+      stroke: '#fbfaf5',
+      'stroke-width': 1.5
+    }));
+  }
+
+  // Highlight missed targets in done & replay phases
+  if ((phase === 'done' || phase === 'replay') && session && session.missed) {
+    for (const m of session.missed) {
+      const mx = TL_LEFT + Engine.clamp(m.targetTimeMs / Math.max(1, totalMs), 0, 1) * TL_WIDTH;
+      const y = LANE_Y[m.voice];
+      hitsGroup.appendChild(svgNode('line', {
+        x1: (mx - 5).toFixed(1), y1: y - 5, x2: (mx + 5).toFixed(1), y2: y + 5,
+        stroke: '#b03a2e', 'stroke-width': 2.2, 'stroke-linecap': 'round'
+      }));
+      hitsGroup.appendChild(svgNode('line', {
+        x1: (mx + 5).toFixed(1), y1: y - 5, x2: (mx - 5).toFixed(1), y2: y + 5,
+        stroke: '#b03a2e', 'stroke-width': 2.2, 'stroke-linecap': 'round'
+      }));
+    }
+  }
+}
+
+function pulseTargetMarker(idx) {
+  const node = document.querySelector('[data-target="' + idx + '"]');
+  if (!node) return;
+  const baseR = (phase === 'echo' || phase === 'done' || phase === 'replay') ? '7.5' : '8.5';
+  node.setAttribute('r', '12.5');
+  node.setAttribute('opacity', '1');
+  setTimeout(() => {
+    node.setAttribute('r', baseR);
+  }, 130);
+}
+
+function flashPad(voice) {
+  const id = voice === 'kick' ? 'padKick' : voice === 'snare' ? 'padSnare' : 'padHihat';
+  const btn = el(id);
+  if (!btn) return;
+  btn.classList.add('hit');
+  clearTimeout(btn._hitTimer);
+  btn._hitTimer = setTimeout(() => btn.classList.remove('hit'), 105);
+}
+
+function formatSignedMs(ms) {
+  if (!Number.isFinite(ms)) return '—';
+  if (ms === 0) return '0 ms';
+  return (ms > 0 ? '+' : '') + Math.round(ms) + ' ms';
+}
+
+function updateDiagUI(stats) {
+  const isRecordOnly = mode === 'record' && !session && phase !== 'listen' && phase !== 'countin' && phase !== 'echo' && phase !== 'done' && phase !== 'replay';
+  el('diagRow').classList.toggle('record-mode', isRecordOnly);
+
+  const lastCell = el('lastOffset').parentElement;
+  if (lastHitInfo) {
+    lastCell.setAttribute('data-grade', lastHitInfo.grade);
+    el('lastGrade').textContent = tr(lastHitInfo.grade);
+    el('lastOffset').textContent = lastHitInfo.deltaMs !== null ? formatSignedMs(lastHitInfo.deltaMs) : tr(lastHitInfo.grade);
+  } else {
+    lastCell.removeAttribute('data-grade');
+    el('lastGrade').textContent = tr('hitsLabel');
+    const recHits = customGroove ? customGroove.events.length : activeHits.length;
+    el('lastOffset').textContent = isRecordOnly ? String(recHits) + ' / ' + Engine.MAX_EVENTS : '—';
+  }
+
+  const idleHint = el('resultIdleHint');
+  const statsWrap = el('resultStatsWrap');
+
+  if (stats) {
+    el('statAcc').textContent = stats.accuracy + '%';
+    el('statCombo').textContent = String(stats.maxCombo);
+    if (stats.meanDeltaMs !== null) {
+      el('statAvg').textContent = formatSignedMs(stats.meanDeltaMs);
+    } else {
+      el('statAvg').textContent = '—';
+    }
+    idleHint.hidden = true;
+    statsWrap.hidden = false;
+    el('resultRank').textContent = stats.rank;
+    el('resultRank').setAttribute('data-rank', stats.rank);
+    el('resultBreakdown').textContent = 'P ' + stats.perfect + ' · G ' + stats.good + ' · M ' + stats.miss + ' · X ' + stats.extra;
+    el('resultScore').textContent = String(stats.score);
+  } else {
+    el('statAcc').textContent = '—';
+    el('statCombo').textContent = String(currentCombo);
+    el('statAvg').textContent = '—';
+    statsWrap.hidden = true;
+    idleHint.hidden = false;
+    idleHint.textContent = isRecordOnly ? tr('recHint') : tr('windowHint');
+  }
+}
+
+function updateModeTabs() {
+  el('modeCampaign').classList.toggle('active', mode === 'campaign');
+  el('modeDaily').classList.toggle('active', mode === 'daily');
+  el('modeRecord').classList.toggle('active', mode === 'record');
+  el('modeCampaign').setAttribute('aria-selected', String(mode === 'campaign'));
+  el('modeDaily').setAttribute('aria-selected', String(mode === 'daily'));
+  el('modeRecord').setAttribute('aria-selected', String(mode === 'record'));
+
+  el('campaignBar').hidden = mode !== 'campaign';
+  el('dailyBar').hidden = mode !== 'daily';
+  el('recordBar').hidden = mode !== 'record';
+  el('sharedBar').hidden = mode !== 'shared';
+}
+
+function updateSubbarUI() {
+  const groove = getActiveGroove();
+  const barTag = groove.bars + ' ' + tr('barLabel');
+  const subTag = groove.subdivision === 12 ? '3T' : '16';
+  el('stageMeta').textContent = groove.bpm + ' BPM · ' + barTag + ' · ' + subTag;
+
+  if (mode === 'campaign') {
+    const lvNum = levelIndex + 1;
+    el('lvlTitle').textContent = 'L' + lvNum + ' · ' + tr(groove.nameKey);
+    const best = progress.best[groove.id];
+    el('lvlBest').textContent = best ? (best.rank + ' ' + best.acc + '%') : '';
+    el('lvlPrev').disabled = levelIndex <= 0;
+    el('lvlNext').disabled = levelIndex >= Engine.LEVELS.length - 1;
+  } else if (mode === 'daily') {
+    const key = groove.dateKey || Engine.todayDateKey();
+    el('dailySeed').textContent = '#' + key;
+    const best = progress.daily[key];
+    el('dailyBest').textContent = best ? (best.rank + ' ' + best.acc + '%') : '';
+  } else if (mode === 'record') {
+    el('recBpm').textContent = String(recordBpm);
+    const cnt = customGroove ? customGroove.events.length : rawRecordHits.length;
+    el('recCount').textContent = cnt + ' / ' + Engine.MAX_EVENTS;
+    el('bpmDown').disabled = recordBpm <= Engine.MIN_BPM || phase === 'rec' || phase === 'recwait';
+    el('bpmUp').disabled = recordBpm >= Engine.MAX_BPM || phase === 'rec' || phase === 'recwait';
+  } else if (mode === 'shared' && sharedGroove) {
+    el('sharedMeta').textContent = sharedGroove.bpm + ' BPM · ' + sharedGroove.events.length;
+  }
+
+  const shareable = (groove.events && groove.events.length > 0);
+  const shareBtn = el('shareBtn');
+  shareBtn.disabled = !shareable;
+  shareBtn.classList.toggle('ready', shareable && (phase === 'done' || phase === 'recReady'));
+}
+
+function updatePhaseUI() {
+  el('phaseDot').setAttribute('data-phase', phase);
+  let labelKey = 'phaseIdle';
+  if (phase === 'listen') labelKey = 'phaseListen';
+  else if (phase === 'countin') labelKey = 'phaseCountIn';
+  else if (phase === 'echo') labelKey = 'phaseEcho';
+  else if (phase === 'done') labelKey = 'phaseDone';
+  else if (phase === 'replay') labelKey = 'phaseReplay';
+  else if (phase === 'recwait') labelKey = 'phaseRecWait';
+  else if (phase === 'rec') labelKey = 'phaseRec';
+  else if (phase === 'recReady') labelKey = 'phaseRecReady';
+  else if (phase === 'preview') labelKey = 'phasePreview';
+  el('phaseLabel').textContent = tr(labelKey);
+
+  const primary = el('primaryBtn');
+  const pLabel = el('primaryLabel');
+  const secondary = el('secondaryBtn');
+  const tertiary = el('tertiaryBtn');
+  primary.classList.toggle('recording', phase === 'rec' || phase === 'recwait');
+
+  if (mode === 'record') {
+    const hasCustom = Boolean(customGroove && customGroove.events.length > 0);
+    const busy = phase === 'recwait' || phase === 'rec' || phase === 'preview' || phase === 'listen' || phase === 'countin' || phase === 'echo' || phase === 'replay';
+    primary.disabled = busy;
+    if (hasCustom) {
+      pLabel.textContent = tr('btnTest');
+      secondary.hidden = false;
+      secondary.textContent = phase === 'done' || phase === 'replay' ? tr('btnReplay') : tr('btnPreview');
+      secondary.disabled = busy;
+      tertiary.hidden = false;
+      tertiary.textContent = tr('clear');
+      tertiary.disabled = busy;
+    } else {
+      pLabel.textContent = tr('btnRec');
+      secondary.hidden = true;
+      secondary.disabled = true;
+      tertiary.hidden = true;
+      tertiary.disabled = true;
+    }
+  } else {
+    const busy = phase === 'listen' || phase === 'countin' || phase === 'echo' || phase === 'replay';
+    primary.disabled = busy;
+    if (phase === 'done' || phase === 'replay') {
+      const canAdvance = mode === 'campaign' && levelIndex < Engine.LEVELS.length - 1 && session && session.stats && session.stats.accuracy >= 65;
+      pLabel.textContent = canAdvance ? tr('btnNext') : tr('btnRetry');
+      secondary.hidden = false;
+      secondary.textContent = tr('btnReplay');
+      secondary.disabled = busy;
+      tertiary.hidden = !canAdvance;
+      tertiary.textContent = tr('btnRetry');
+      tertiary.disabled = busy;
+    } else {
+      pLabel.textContent = mode === 'shared' ? tr('btnPlayChallenge') : tr('btnListen');
+      secondary.hidden = true;
+      secondary.disabled = true;
+      tertiary.hidden = true;
+      tertiary.disabled = true;
+    }
+  }
+}
+
+function updateMuteUI() {
+  el('muteBtn').setAttribute('aria-pressed', String(muted));
+  el('muteBtn').setAttribute('aria-label', tr(muted ? 'unmute' : 'mute'));
+  el('muteIconOn').hidden = muted;
+  el('muteIconOff').hidden = !muted;
+}
+
+function refreshAllUI() {
+  updateModeTabs();
+  updateSubbarUI();
+  updatePhaseUI();
+  updateMuteUI();
+  el('metroToggle').checked = metroEnabled;
+  renderTimeline();
+  updateDiagUI(session && (phase === 'done' || phase === 'replay') ? session.stats : null);
+}
+
+// Round Orchestration
+async function startListenAndEcho() {
+  const groove = getActiveGroove();
+  if (!groove.events || groove.events.length === 0) return;
+
+  cancelScheduled();
+  const token = runToken;
+  await audio.unlock();
+  if (token !== runToken) return;
+
+  session = Engine.createJudgeSession(groove);
+  activeHits = [];
+  lastHitInfo = null;
+  currentCombo = 0;
+
+  const beatMs = Engine.beatDurationMs(groove.bpm);
+  const totalMs = Engine.totalDurationMs(groove);
+  const leadSec = 0.08;
+  const ctxTime = audio.getAudioTimeSec();
+  const baseAudioSec = ctxTime !== null ? ctxTime + leadSec : null;
+  const basePerfMs = performance.now() + leadSec * 1000;
+
+  const countInStartMs = totalMs;
+  const echoStartOffsetMs = countInStartMs + beatMs * 4;
+
+  // Pre-anchor echo beat-1 zero point so early taps during late count-in (-130ms) register accurately.
+  audioEpochSec = baseAudioSec !== null ? baseAudioSec + echoStartOffsetMs / 1000 : null;
+  perfEpochMs = basePerfMs + echoStartOffsetMs;
+
+  setPhase('listen');
+  updateSubbarUI();
+  updateDiagUI(null);
+  renderTimeline();
+
+  // Play AI Demo groove with WebAudio lookahead scheduling
+  scheduleTimeout(() => {
+    startPlayhead(totalMs, token, baseAudioSec, basePerfMs);
+  }, leadSec * 1000, token);
+
+  groove.events.forEach((ev, idx) => {
+    if (baseAudioSec !== null) {
+      audio.playVoice(ev.voice, baseAudioSec + ev.timeMs / 1000);
+    } else {
+      scheduleTimeout(() => audio.playVoice(ev.voice), leadSec * 1000 + ev.timeMs, token);
+    }
+    scheduleTimeout(() => {
+      flashPad(ev.voice);
+      pulseTargetMarker(idx);
+    }, leadSec * 1000 + ev.timeMs, token);
+  });
+
+  // Subtle count-in (4 beats) transitioning smoothly into player's echo turn
+  scheduleTimeout(() => {
+    setPhase('countin');
+    renderTimeline();
+  }, leadSec * 1000 + countInStartMs, token);
+
+  for (let b = 0; b < 4; b++) {
+    const tMs = countInStartMs + b * beatMs;
+    if (baseAudioSec !== null) {
+      audio.triggerClick(baseAudioSec + tMs / 1000, b === 0);
+    } else {
+      scheduleTimeout(() => audio.triggerClick(undefined, b === 0), leadSec * 1000 + tMs, token);
+    }
+    scheduleTimeout(() => {
+      el('phaseLabel').textContent = tr('phaseCountIn') + ' ' + (b + 1);
+    }, leadSec * 1000 + tMs, token);
+  }
+
+  scheduleTimeout(() => {
+    setPhase('echo');
+    renderTimeline();
+    startPlayhead(totalMs, token, audioEpochSec, perfEpochMs);
+
+    if (metroEnabled) {
+      const totalBeats = 4 * (groove.bars || 1);
+      for (let b = 0; b < totalBeats; b++) {
+        const beatOffsetSec = b * (beatMs / 1000);
+        if (audioEpochSec !== null) {
+          audio.triggerClick(audioEpochSec + beatOffsetSec, b % 4 === 0);
+        } else {
+          scheduleTimeout(() => audio.triggerClick(undefined, b % 4 === 0), b * beatMs, token);
+        }
+      }
+    }
+  }, leadSec * 1000 + echoStartOffsetMs, token);
+
+  // Give a small grace tail (170ms) so slightly late final hits still register cleanly
+  scheduleTimeout(() => {
+    finishEchoRound();
+  }, leadSec * 1000 + echoStartOffsetMs + totalMs + 170, token);
+}
+
+// Replay only the reference demo while preserving the player's last hit overlay & score banner
+async function replayDemoOnly() {
+  const groove = (session && session.groove) ? session.groove : getActiveGroove();
+  if (!groove.events || groove.events.length === 0) return;
+
+  cancelScheduled();
+  const token = runToken;
+  await audio.unlock();
+  if (token !== runToken) return;
+
+  const totalMs = Engine.totalDurationMs(groove);
+  const leadSec = 0.06;
+  const ctxTime = audio.getAudioTimeSec();
+  const baseAudioSec = ctxTime !== null ? ctxTime + leadSec : null;
+  const basePerfMs = performance.now() + leadSec * 1000;
+
+  setPhase('replay');
+  renderTimeline();
+  updateDiagUI(session ? session.stats : null);
+
+  scheduleTimeout(() => {
+    startPlayhead(totalMs, token, baseAudioSec, basePerfMs);
+  }, leadSec * 1000, token);
+
+  groove.events.forEach((ev, idx) => {
+    if (baseAudioSec !== null) {
+      audio.playVoice(ev.voice, baseAudioSec + ev.timeMs / 1000);
+    } else {
+      scheduleTimeout(() => audio.playVoice(ev.voice), leadSec * 1000 + ev.timeMs, token);
+    }
+    scheduleTimeout(() => {
+      flashPad(ev.voice);
+      pulseTargetMarker(idx);
+    }, leadSec * 1000 + ev.timeMs, token);
+  });
+
+  scheduleTimeout(() => {
+    setPhase('done');
+    renderTimeline();
+    updateDiagUI(session ? session.stats : null);
+  }, leadSec * 1000 + totalMs + 120, token);
+}
+
+function finishEchoRound() {
+  if (!session) return;
+  const stats = Engine.finalizeSession(session);
+  setPhase('done');
+
+  // Persist best records
+  const groove = session.groove;
+  if (mode === 'campaign') {
+    const prev = progress.best[groove.id];
+    if (!prev || stats.accuracy > prev.acc || (stats.accuracy === prev.acc && stats.score > prev.score)) {
+      progress.best[groove.id] = {
+        acc: stats.accuracy,
+        score: stats.score,
+        rank: stats.rank,
+        meanAbs: stats.meanAbsMs
+      };
+      saveProgress();
+    }
+  } else if (mode === 'daily' && groove.dateKey) {
+    const prev = progress.daily[groove.dateKey];
+    if (!prev || stats.accuracy > prev.acc || (stats.accuracy === prev.acc && stats.score > prev.score)) {
+      progress.daily[groove.dateKey] = {
+        acc: stats.accuracy,
+        score: stats.score,
+        rank: stats.rank
+      };
+      saveProgress();
+    }
+  }
+
+  updateSubbarUI();
+  updateDiagUI(stats);
+  renderTimeline();
+}
+
+async function startRecording() {
+  cancelScheduled();
+  const token = runToken;
+  await audio.unlock();
+  if (token !== runToken) return;
+
+  session = null;
+  rawRecordHits = [];
+  activeHits = [];
+  lastHitInfo = null;
+  customGroove = null;
+
+  const beatMs = Engine.beatDurationMs(recordBpm);
+  const barMs = Engine.barDurationMs(recordBpm);
+  const leadSec = 0.08;
+  const ctxTime = audio.getAudioTimeSec();
+  const baseAudioSec = ctxTime !== null ? ctxTime + leadSec : null;
+  const basePerfMs = performance.now() + leadSec * 1000;
+  const recStartMs = beatMs * 4;
+
+  // Pre-anchor recording beat-1 zero point so early beat-1 hits during count-in are captured.
+  audioEpochSec = baseAudioSec !== null ? baseAudioSec + recStartMs / 1000 : null;
+  perfEpochMs = basePerfMs + recStartMs;
+
+  setPhase('recwait');
+  updateSubbarUI();
+  updateDiagUI(null);
+  renderTimeline();
+
+  for (let b = 0; b < 4; b++) {
+    const tMs = b * beatMs;
+    if (baseAudioSec !== null) audio.triggerClick(baseAudioSec + tMs / 1000, b === 0);
+    else scheduleTimeout(() => audio.triggerClick(undefined, b === 0), leadSec * 1000 + tMs, token);
+    scheduleTimeout(() => {
+      el('phaseLabel').textContent = tr('phaseRecWait') + ' ' + (b + 1);
+    }, leadSec * 1000 + tMs, token);
+  }
+
+  scheduleTimeout(() => {
+    setPhase('rec');
+    startPlayhead(barMs, token, audioEpochSec, perfEpochMs);
+
+    for (let b = 0; b < 4; b++) {
+      if (audioEpochSec !== null) audio.triggerClick(audioEpochSec + (b * beatMs) / 1000, b === 0);
+      else scheduleTimeout(() => audio.triggerClick(undefined, b === 0), b * beatMs, token);
+    }
+  }, leadSec * 1000 + recStartMs, token);
+
+  scheduleTimeout(() => {
+    if (rawRecordHits.length === 0) {
+      setPhase('idle');
+      showToast(tr('recEmpty'));
+    } else {
+      customGroove = Engine.normalizeRecordedHits(rawRecordHits, recordBpm);
+      activeHits = [];
+      setPhase('recReady');
+    }
+    updateSubbarUI();
+    updateDiagUI(null);
+    renderTimeline();
+  }, leadSec * 1000 + recStartMs + barMs + 140, token);
+}
+
+async function previewCustomGroove() {
+  if (!customGroove || !customGroove.events.length) return;
+  cancelScheduled();
+  const token = runToken;
+  await audio.unlock();
+  if (token !== runToken) return;
+
+  const totalMs = Engine.totalDurationMs(customGroove);
+  const leadSec = 0.06;
+  const ctxTime = audio.getAudioTimeSec();
+  const baseAudioSec = ctxTime !== null ? ctxTime + leadSec : null;
+  const basePerfMs = performance.now() + leadSec * 1000;
+
+  setPhase('preview');
+  renderTimeline();
+  scheduleTimeout(() => startPlayhead(totalMs, token, baseAudioSec, basePerfMs), leadSec * 1000, token);
+
+  customGroove.events.forEach((ev, idx) => {
+    if (baseAudioSec !== null) audio.playVoice(ev.voice, baseAudioSec + ev.timeMs / 1000);
+    else scheduleTimeout(() => audio.playVoice(ev.voice), leadSec * 1000 + ev.timeMs, token);
+    scheduleTimeout(() => {
+      flashPad(ev.voice);
+      pulseTargetMarker(idx);
+    }, leadSec * 1000 + ev.timeMs, token);
+  });
+
+  scheduleTimeout(() => {
+    setPhase('recReady');
+    updateSubbarUI();
+    renderTimeline();
+  }, leadSec * 1000 + totalMs + 120, token);
+}
+
+// Instant drum pad hit handler (multi-touch & keyboard)
+function triggerPad(voice) {
+  audio.unlock();
+  audio.playVoice(voice);
+  flashPad(voice);
+
+  if ((phase === 'echo' || phase === 'countin') && session) {
+    const elapsedMs = getElapsedFromEpochMs();
+    if (elapsedMs >= -Engine.WINDOWS.miss && elapsedMs <= session.durationMs + 170) {
+      const record = Engine.judgeHit(session, voice, elapsedMs);
+      if (record) {
+        activeHits.push(record);
+        lastHitInfo = { grade: record.grade, deltaMs: record.deltaMs };
+        if (record.grade === 'perfect' || record.grade === 'good') currentCombo++;
+        else currentCombo = 0;
+        renderTimeline();
+        updateDiagUI(null);
+      }
+    }
+  } else if (phase === 'rec' || phase === 'recwait') {
+    const elapsedMs = getElapsedFromEpochMs();
+    const barMs = Engine.barDurationMs(recordBpm);
+    if (elapsedMs >= -80 && elapsedMs <= barMs + 100 && rawRecordHits.length < Engine.MAX_EVENTS) {
+      const hit = { voice, timeMs: Engine.clamp(Math.round(elapsedMs), 0, Math.round(barMs) - 1) };
+      rawRecordHits.push(hit);
+      activeHits.push(hit);
+      el('recCount').textContent = rawRecordHits.length + ' / ' + Engine.MAX_EVENTS;
+      el('lastOffset').textContent = rawRecordHits.length + ' / ' + Engine.MAX_EVENTS;
+      renderTimeline();
+    }
+  }
+}
+
+// Share current groove as #r=... link
+async function shareCurrentGroove() {
+  const groove = getActiveGroove();
+  const encoded = Engine.encodeGroove(groove);
+  if (!encoded) {
+    showToast(tr('recEmpty'));
+    return;
+  }
+  const url = (location.protocol === 'file:' ? 'https://peterkuo.github.io/beat-echo/' : location.origin + location.pathname) + '#r=' + encoded;
+  try {
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      await navigator.clipboard.writeText(url);
+      showToast(tr('copied'));
+      return;
+    }
+  } catch {}
+  try {
+    const area = document.createElement('textarea');
+    area.value = url;
+    area.style.position = 'fixed';
+    area.style.opacity = '0';
+    document.body.appendChild(area);
+    area.select();
+    const ok = document.execCommand('copy');
+    document.body.removeChild(area);
+    showToast(tr(ok ? 'copied' : 'copyFailed'));
+  } catch {
+    showToast(tr('copyFailed'));
+  }
+}
+
+function switchMode(nextMode) {
+  if (mode === nextMode && nextMode !== 'shared') return;
+  cancelScheduled();
+  mode = nextMode;
+  session = null;
+  activeHits = [];
+  lastHitInfo = null;
+  currentCombo = 0;
+  setPhase(nextMode === 'record' && customGroove && customGroove.events.length ? 'recReady' : 'idle');
+  refreshAllUI();
+}
+
+function loadHashChallenge() {
+  const rawHash = location.hash;
+  if (!rawHash || !rawHash.includes('r=')) return false;
+  const decoded = Engine.parseHashGroove(rawHash);
+  if (!decoded) {
+    showToast(tr('badLink'));
+    return false;
+  }
+  sharedGroove = decoded;
+  switchMode('shared');
+  showToast(tr('sharedHint'));
+  return true;
+}
+
+// Translations (including webapp-kit feedback link via setAttribute)
+function translate() {
+  const code = currentLang();
+  const t = messages[code];
+  document.documentElement.lang = code;
+  document.documentElement.dir = code === 'ar' ? 'rtl' : 'ltr';
+  language.options[0].textContent = t.auto;
+  language.value = choice || 'auto';
+  for (const id of ['language', 'help', 'close']) el(id).setAttribute('aria-label', t[id]);
+  el('shareBtn').setAttribute('aria-label', t.btnShare);
+  el('lvlPrev').setAttribute('aria-label', code === 'zh-TW' ? '上一關' : 'Previous level');
+  el('lvlNext').setAttribute('aria-label', code === 'zh-TW' ? '下一關' : 'Next level');
+  el('bpmDown').setAttribute('aria-label', '− BPM');
+  el('bpmUp').setAttribute('aria-label', '+ BPM');
+  for (const node of document.querySelectorAll('[data-text]')) {
+    const k = node.dataset.text;
+    if (t[k]) node.textContent = t[k];
+  }
+  const fb = el('feedback');
+  if (fb) {
+    const ver = typeof RELEASE === 'string' ? RELEASE : '';
+    const params = new URLSearchParams({ app: 'beat-echo', v: ver, lang: code });
+    fb.setAttribute('href', 'https://peterkuo.github.io/webApps/feedback/?' + params.toString());
+  }
+  refreshAllUI();
+}
+
+// Wire events
+el('version').textContent = RELEASE + ' · Beta';
+language.onchange = () => {
+  choice = matchLanguage(language.value);
+  if (choice) writeStore(LANG_KEY, choice);
+  else removeStore(LANG_KEY);
+  if (location.protocol !== 'file:') {
+    const url = new URL(location.href);
+    url.searchParams.delete('lang');
+    history.replaceState(null, '', url);
+  }
+  translate();
+};
+window.addEventListener('languagechange', () => { if (!choice) translate(); });
+
+function resetConfirmState() {
+  resetConfirming = false;
+  clearTimeout(resetConfirmTimer);
+  const btn = el('resetProgress');
+  if (btn) {
+    btn.classList.remove('confirming');
+    btn.textContent = tr('resetProgress');
+  }
+}
+
+el('help').onclick = () => {
+  resetConfirmState();
+  dialog.showModal();
+};
+el('close').onclick = () => {
+  resetConfirmState();
+  dialog.close();
+};
+dialog.addEventListener('close', resetConfirmState);
+el('muteBtn').onclick = () => {
+  muted = !muted;
+  audio.unlock();
+  audio.setMuted(muted);
+  writeStore(MUTE_KEY, muted ? '1' : '0');
+  updateMuteUI();
+};
+
+el('metroToggle').onchange = () => {
+  metroEnabled = el('metroToggle').checked;
+  writeStore(METRO_KEY, metroEnabled ? '1' : '0');
+};
+
+el('resetProgress').onclick = () => {
+  const btn = el('resetProgress');
+  if (!resetConfirming) {
+    resetConfirming = true;
+    btn.classList.add('confirming');
+    btn.textContent = tr('resetConfirm');
+    clearTimeout(resetConfirmTimer);
+    resetConfirmTimer = setTimeout(resetConfirmState, 3000);
+    return;
+  }
+  resetConfirmState();
+  progress = Engine.sanitizeProgress(null);
+  removeStore(PROG_KEY);
+  updateSubbarUI();
+  showToast(tr('resetDone'));
+};
+
+el('modeCampaign').onclick = () => switchMode('campaign');
+el('modeDaily').onclick = () => switchMode('daily');
+el('modeRecord').onclick = () => switchMode('record');
+el('shareBtn').onclick = () => shareCurrentGroove();
+
+el('lvlPrev').onclick = () => {
+  if (levelIndex <= 0) return;
+  cancelScheduled();
+  levelIndex--;
+  session = null;
+  activeHits = [];
+  lastHitInfo = null;
+  currentCombo = 0;
+  setPhase('idle');
+  refreshAllUI();
+};
+
+el('lvlNext').onclick = () => {
+  if (levelIndex >= Engine.LEVELS.length - 1) return;
+  cancelScheduled();
+  levelIndex++;
+  session = null;
+  activeHits = [];
+  lastHitInfo = null;
+  currentCombo = 0;
+  setPhase('idle');
+  refreshAllUI();
+};
+
+function adjustRecordBpm(delta) {
+  const nextBpm = Engine.clamp(recordBpm + delta, Engine.MIN_BPM, Engine.MAX_BPM);
+  if (nextBpm === recordBpm) return;
+  cancelScheduled();
+  recordBpm = nextBpm;
+  session = null;
+  activeHits = [];
+  lastHitInfo = null;
+  currentCombo = 0;
+  if (customGroove && customGroove.events.length > 0) {
+    customGroove = Engine.scaleGrooveBpm(customGroove, recordBpm);
+    setPhase('recReady');
+  } else {
+    rawRecordHits = [];
+    setPhase('idle');
+  }
+  refreshAllUI();
+}
+
+el('bpmDown').onclick = () => adjustRecordBpm(-4);
+el('bpmUp').onclick = () => adjustRecordBpm(4);
+
+el('exitShared').onclick = () => {
+  sharedGroove = null;
+  if (location.protocol !== 'file:' && location.hash) {
+    history.replaceState(null, '', location.pathname + location.search);
+  }
+  switchMode('campaign');
+};
+
+el('primaryBtn').onclick = () => {
+  if (mode === 'record') {
+    if (customGroove && customGroove.events.length > 0) {
+      startListenAndEcho();
+    } else {
+      startRecording();
+    }
+    return;
+  }
+  if (phase === 'done' && mode === 'campaign' && levelIndex < Engine.LEVELS.length - 1 && session && session.stats && session.stats.accuracy >= 65) {
+    levelIndex++;
+    session = null;
+    activeHits = [];
+    lastHitInfo = null;
+    currentCombo = 0;
+  }
+  startListenAndEcho();
+};
+
+el('secondaryBtn').onclick = () => {
+  if (mode === 'record') {
+    if (phase === 'done' && session) {
+      replayDemoOnly();
+    } else if (customGroove && customGroove.events.length > 0) {
+      previewCustomGroove();
+    }
+    return;
+  }
+  if (phase === 'done') {
+    replayDemoOnly();
+  }
+};
+
+el('tertiaryBtn').onclick = () => {
+  if (mode === 'record') {
+    cancelScheduled();
+    customGroove = null;
+    rawRecordHits = [];
+    session = null;
+    activeHits = [];
+    lastHitInfo = null;
+    currentCombo = 0;
+    setPhase('idle');
+    refreshAllUI();
+    return;
+  }
+  startListenAndEcho();
+};
+
+// Multi-touch zero-latency drum pad wiring
+for (const [id, voice] of [['padKick', 'kick'], ['padSnare', 'snare'], ['padHihat', 'hihat']]) {
+  const btn = el(id);
+  let pointerFiredAt = 0;
+  btn.addEventListener('pointerdown', e => {
+    e.preventDefault();
+    pointerFiredAt = performance.now();
+    triggerPad(voice);
+  });
+  btn.addEventListener('click', () => {
+    if (performance.now() - pointerFiredAt < 350) return;
+    triggerPad(voice);
+  });
+}
+
+// Keyboard shortcuts: D/F/J drum pads, Space start/retry, R replay
+document.addEventListener('keydown', e => {
+  if (e.repeat || e.ctrlKey || e.metaKey || e.altKey) return;
+  if (dialog.open) return;
+  const tag = (e.target && e.target.tagName) ? e.target.tagName.toLowerCase() : '';
+  if (tag === 'input' || tag === 'select' || tag === 'textarea') return;
+
+  const key = e.key.toLowerCase();
+  if (key === 'd') { e.preventDefault(); triggerPad('kick'); }
+  else if (key === 'f') { e.preventDefault(); triggerPad('snare'); }
+  else if (key === 'j') { e.preventDefault(); triggerPad('hihat'); }
+  else if (key === ' ') {
+    e.preventDefault();
+    if (!el('primaryBtn').disabled) el('primaryBtn').click();
+  } else if (key === 'r') {
+    e.preventDefault();
+    if (!el('secondaryBtn').disabled) el('secondaryBtn').click();
+  }
+});
+
+window.addEventListener('hashchange', loadHashChallenge);
+
+// Initial boot
+translate();
+if (!loadHashChallenge()) {
+  refreshAllUI();
+}
+</script>
+<script>
+(function enableDownload() {
+  if (!/^https?:$/.test(location.protocol)) return;
+  const link = document.createElement('a');
+  link.href = location.pathname;
+  link.download = 'beat-echo-' + RELEASE + '.html';
+  link.dataset.text = 'download';
+  link.textContent = messages[document.documentElement.lang].download;
+  document.querySelector('dialog footer')?.prepend(link);
+  document.addEventListener('keydown',event=>{
+    if (event.defaultPrevented || !event.cancelable || event.altKey || event.shiftKey ||
+        event.ctrlKey===event.metaKey || event.key.toLowerCase()!=='s') return;
+    event.preventDefault();
+    if (!event.repeat) link.click();
+  });
+})();
+</script>
+</body>
+</html>
